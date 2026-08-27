@@ -1,6 +1,6 @@
 import AppKit
-import SwiftUI
 import CuprimCore
+import SwiftUI
 
 /// Menu-bar extra: click the gauge to toggle the glass dashboard.
 /// Template icon by default; temporary refresh arc while loading.
@@ -10,28 +10,33 @@ final class StatusItemController: NSObject {
     private let usage: UsageStore
     private let uiState: DashboardUIState
     private let panel: PanelController
+    private let onQuit: () -> Void
 
     private var refreshTimer: Timer?
     private var refreshPhase: CGFloat = 0
     private var appearanceObserver: NSObjectProtocol?
+    private var accessibilityObserver: NSObjectProtocol?
 
     init(
         usage: UsageStore,
         preferences _: PreferencesStore,
         uiState: DashboardUIState,
-        panel: PanelController
+        panel: PanelController,
+        onQuit: @escaping () -> Void
     ) {
         self.usage = usage
         self.uiState = uiState
         self.panel = panel
+        self.onQuit = onQuit
 
-        self.statusItem = NSStatusBar.system.statusItem(withLength: 26)
-        self.statusItem.isVisible = true
+        statusItem = NSStatusBar.system.statusItem(withLength: 26)
+        statusItem.isVisible = true
 
         super.init()
 
         configureButton()
         observeAppearance()
+        observeAccessibilityDisplayOptions()
         reloadTitle()
         NSLog("[Cuprim] status item created (click opens dashboard)")
     }
@@ -58,6 +63,9 @@ final class StatusItemController: NSObject {
         if let appearanceObserver {
             DistributedNotificationCenter.default.removeObserver(appearanceObserver)
         }
+        if let accessibilityObserver {
+            NSWorkspace.shared.notificationCenter.removeObserver(accessibilityObserver)
+        }
     }
 
     private func observeAppearance() {
@@ -72,11 +80,59 @@ final class StatusItemController: NSObject {
         }
     }
 
+    private func observeAccessibilityDisplayOptions() {
+        accessibilityObserver = NSWorkspace.shared.notificationCenter.addObserver(
+            forName: NSWorkspace.accessibilityDisplayOptionsDidChangeNotification,
+            object: nil,
+            queue: .main
+        ) { [weak self] _ in
+            Task { @MainActor in
+                self?.reloadTitle()
+            }
+        }
+    }
+
     // MARK: - Actions
 
     @objc private func toggleDashboard() {
         guard let button = statusItem.button else { return }
+
+        if NSApp.currentEvent?.type == .rightMouseUp {
+            showContextMenu()
+            return
+        }
+
         panel.toggle(relativeTo: button)
+    }
+
+    private func showContextMenu() {
+        let menu = NSMenu()
+
+        let refreshItem = NSMenuItem(
+            title: "Refresh Now",
+            action: #selector(refreshNow),
+            keyEquivalent: ""
+        )
+        refreshItem.target = self
+        menu.addItem(refreshItem)
+
+        let quitItem = NSMenuItem(
+            title: "Quit Cuprim",
+            action: #selector(quitApp),
+            keyEquivalent: ""
+        )
+        quitItem.target = self
+        menu.addItem(quitItem)
+
+        menu.popUp(positioning: nil, at: NSEvent.mouseLocation, in: nil)
+    }
+
+    @objc private func refreshNow() {
+        Task { await self.usage.refresh() }
+    }
+
+    @objc private func quitApp() {
+        onQuit()
     }
 
     func showDashboardFromNotification() {
@@ -116,7 +172,11 @@ final class StatusItemController: NSObject {
         let severity = MenuBarTooltip.severity(
             worstUsedFraction: usage.worstUsedFraction,
             hasVisibleError: usage.visibleSnapshots.contains { $0.status.failureKind != nil },
-            hasVisibleOK: usage.visibleSnapshots.contains { if case .ok = $0.status { return true }; return false },
+            hasVisibleOK: usage.visibleSnapshots.contains {
+                if case .ok = $0.status {
+                    return true
+                }; return false
+            },
             isRefreshing: kind == .refreshing
         )
         var toolTip = MenuBarTooltip.text(remainingPercent: remaining, severity: severity)
@@ -126,27 +186,33 @@ final class StatusItemController: NSObject {
         button.toolTip = toolTip
     }
 
+    private var reduceMotion: Bool {
+        NSWorkspace.shared.accessibilityDisplayShouldReduceMotion
+    }
+
     private func syncRefreshAnimation(isRefreshing: Bool) {
-        if isRefreshing {
-            guard refreshTimer == nil else { return }
-            refreshPhase = 0
-            let timer = Timer(timeInterval: 0.05, repeats: true) { [weak self] _ in
-                Task { @MainActor in
-                    guard let self else { return }
-                    self.refreshPhase = (self.refreshPhase + 0.05 / 0.45).truncatingRemainder(dividingBy: 1.0)
-                    guard let button = self.statusItem.button, self.usage.isRefreshing else {
-                        self.stopRefreshAnimation()
-                        self.reloadTitle()
-                        return
-                    }
-                    button.image = MenuBarIcon.image(kind: .refreshing, refreshPhase: self.refreshPhase)
-                }
-            }
-            RunLoop.main.add(timer, forMode: .common)
-            refreshTimer = timer
-        } else {
+        // Reduce Motion: show a static refreshing glyph (phase pinned at 0)
+        // instead of spinning the arc.
+        guard isRefreshing, !reduceMotion else {
             stopRefreshAnimation()
+            return
         }
+        guard refreshTimer == nil else { return }
+        refreshPhase = 0
+        let timer = Timer(timeInterval: 0.05, repeats: true) { [weak self] _ in
+            Task { @MainActor in
+                guard let self else { return }
+                self.refreshPhase = (self.refreshPhase + 0.05 / 0.45).truncatingRemainder(dividingBy: 1.0)
+                guard let button = self.statusItem.button, self.usage.isRefreshing else {
+                    self.stopRefreshAnimation()
+                    self.reloadTitle()
+                    return
+                }
+                button.image = MenuBarIcon.image(kind: .refreshing, refreshPhase: self.refreshPhase)
+            }
+        }
+        RunLoop.main.add(timer, forMode: .common)
+        refreshTimer = timer
     }
 
     private func stopRefreshAnimation() {

@@ -1,7 +1,7 @@
 import AppKit
-import Foundation
 import CuprimCore
 import CuprimProviders
+import Foundation
 
 @MainActor
 final class AppContainer {
@@ -48,7 +48,10 @@ final class AppContainer {
             usage: usage,
             preferences: preferences,
             uiState: uiState,
-            panel: panel
+            panel: panel,
+            onQuit: {
+                NSApp.terminate(nil)
+            }
         )
 
         notifications.onOpen = { [weak self] in

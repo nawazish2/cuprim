@@ -1,6 +1,6 @@
 import AppKit
-import Foundation
 import CuprimCore
+import Foundation
 
 /// Menu-bar glyph states: calm template by default; badge only when needed; arc only while refreshing.
 enum MenuBarIconKind: Equatable {
@@ -22,7 +22,11 @@ enum MenuBarIcon {
         let severity = MenuBarTooltip.severity(
             worstUsedFraction: usage.worstUsedFraction,
             hasVisibleError: usage.visibleSnapshots.contains { $0.status.failureKind != nil },
-            hasVisibleOK: usage.visibleSnapshots.contains { if case .ok = $0.status { return true }; return false },
+            hasVisibleOK: usage.visibleSnapshots.contains {
+                if case .ok = $0.status {
+                    return true
+                }; return false
+            },
             isRefreshing: usage.isRefreshing
         )
         switch severity {
@@ -34,30 +38,17 @@ enum MenuBarIcon {
         }
     }
 
-    static func tooltipSuffix(for kind: MenuBarIconKind) -> String? {
-        switch kind {
-        case .idle, .refreshing:
-            return nil
-        case .warning:
-            return "Warning"
-        case .critical:
-            return "Limit Reached"
-        case .error:
-            return "Unavailable"
-        }
-    }
-
     /// Compose the status item image for the given kind and optional refresh phase (0…1).
     static func image(kind: MenuBarIconKind, refreshPhase: CGFloat = 0) -> NSImage {
         switch kind {
         case .idle:
             return templateGaugeImage() ?? symbolFallback()
         case .warning:
-            return badgedGauge(symbol: "exclamationmark")
+            return badgedGauge(symbol: "exclamationmark", accessibilityDescription: "Warning")
         case .critical:
-            return badgedGauge(symbol: "exclamationmark.square.fill")
+            return badgedGauge(symbol: "exclamationmark.square.fill", accessibilityDescription: "Limit Reached")
         case .error:
-            return badgedGauge(symbol: "xmark")
+            return badgedGauge(symbol: "xmark", accessibilityDescription: "Unavailable")
         case .refreshing:
             return composed(refreshPhase: refreshPhase)
         }
@@ -65,25 +56,19 @@ enum MenuBarIcon {
 
     // MARK: - Template gauge asset
 
-    static func templateCupImage() -> NSImage? {
-        // Alias kept for any leftover call sites.
-        templateGaugeImage()
-    }
-
-    static func templateGaugeImage() -> NSImage? {
+    /// Immutable source image, assembled from disk once per process. Callers
+    /// that need a mutable copy (e.g. to toggle `isTemplate`) must copy it —
+    /// never mutate this shared instance in place.
+    private static let cachedGaugeSource: NSImage? = {
         let point = pointSize
         let image = NSImage(size: point)
         image.isTemplate = true
 
-        let scales: [(name: String, pixels: CGFloat)] = [
-            ("MenuBarIcon", 18),
-            ("MenuBarIcon@2x", 36),
-            ("MenuBarIcon@3x", 54),
-        ]
+        let scales: [String] = ["MenuBarIcon", "MenuBarIcon@2x", "MenuBarIcon@3x"]
 
         var added = false
-        for entry in scales {
-            guard let url = AppResources.url(name: entry.name, ext: "png", subdirectory: "MenuBar"),
+        for name in scales {
+            guard let url = AppResources.url(name: name, ext: "png", subdirectory: "MenuBar"),
                   let data = try? Data(contentsOf: url),
                   let rep = NSBitmapImageRep(data: data)
             else { continue }
@@ -101,20 +86,38 @@ enum MenuBarIcon {
             return base
         }
         return image
+    }()
+
+    static func templateGaugeImage() -> NSImage? {
+        guard let source = cachedGaugeSource else { return nil }
+        // swiftlint:disable:next force_cast
+        return source.copy() as! NSImage
     }
 
-    private static func badgedGauge(symbol: String) -> NSImage {
+    /// Badged variants are template images (appearance-independent) and the
+    /// base gauge already covers every backing scale factor, so a plain
+    /// per-symbol cache is safe with no invalidation needed.
+    private static var badgedGaugeCache: [String: NSImage] = [:]
+
+    private static func badgedGauge(symbol: String, accessibilityDescription: String) -> NSImage {
+        if let cached = badgedGaugeCache[symbol] {
+            return cached
+        }
         let size = pointSize
+        // Read the gauge once here, outside the draw closure — AppKit
+        // re-invokes an NSImage(size:flipped:) drawing block on every
+        // representation/scale request, so calling templateGaugeImage()
+        // from inside it would re-hit this on ordinary redraws too.
+        let gauge = templateGaugeImage()
         let image = NSImage(size: size, flipped: false) { rect in
-            if let gauge = templateGaugeImage() {
-                gauge.draw(in: rect.insetBy(dx: 0.5, dy: 0.5), from: .zero, operation: .sourceOver, fraction: 1)
-            }
-            let badge = NSImage(systemSymbolName: symbol, accessibilityDescription: nil)
+            gauge?.draw(in: rect.insetBy(dx: 0.5, dy: 0.5), from: .zero, operation: .sourceOver, fraction: 1)
+            let badge = NSImage(systemSymbolName: symbol, accessibilityDescription: accessibilityDescription)
             let badgeRect = NSRect(x: rect.maxX - 7.5, y: 0.5, width: 7, height: 7)
             badge?.draw(in: badgeRect, from: .zero, operation: .sourceOver, fraction: 1)
             return true
         }
         image.isTemplate = true
+        badgedGaugeCache[symbol] = image
         return image
     }
 
@@ -151,9 +154,12 @@ enum MenuBarIcon {
             rect.fill()
 
             if let gauge = templateGaugeImage() {
+                // Draw the raw template artwork unmodified: for a template
+                // image, only each pixel's alpha feeds AppKit's later
+                // auto-tinting mask — RGB is irrelevant — so no manual
+                // color baking is needed (or wanted) here.
                 let gaugeRect = rect.insetBy(dx: 0.5, dy: 0.5)
-                let tinted = tintedTemplate(gauge, color: .labelColor, size: gaugeRect.size)
-                tinted.draw(in: gaugeRect, from: .zero, operation: .sourceOver, fraction: 1.0)
+                gauge.draw(in: gaugeRect, from: .zero, operation: .sourceOver, fraction: 1.0)
             }
 
             drawRefreshArc(in: rect, phase: refreshPhase)
@@ -162,20 +168,10 @@ enum MenuBarIcon {
 
         let image = NSImage(size: size)
         image.addRepresentation(rep)
-        image.isTemplate = false
+        // Keep this a template image so AppKit auto-tints it (and inverts
+        // correctly on highlight), matching every other icon state.
+        image.isTemplate = true
         return image
-    }
-
-    private static func tintedTemplate(_ template: NSImage, color: NSColor, size: NSSize) -> NSImage {
-        let out = NSImage(size: size)
-        out.lockFocus()
-        NSGraphicsContext.current?.imageInterpolation = .high
-        template.draw(in: NSRect(origin: .zero, size: size), from: .zero, operation: .sourceOver, fraction: 1)
-        color.set()
-        NSRect(origin: .zero, size: size).fill(using: .sourceAtop)
-        out.unlockFocus()
-        out.isTemplate = false
-        return out
     }
 
     private static func drawRefreshArc(in rect: NSRect, phase: CGFloat) {
@@ -194,7 +190,10 @@ enum MenuBarIcon {
         )
         path.lineWidth = 1.15
         path.lineCapStyle = .round
-        NSColor.labelColor.withAlphaComponent(0.85).setStroke()
+        // Only alpha matters here: this bitmap ends up inside a template
+        // image, so AppKit re-tints every non-transparent pixel regardless
+        // of its RGB value at draw time.
+        NSColor.black.withAlphaComponent(0.85).setStroke()
         path.stroke()
     }
 
