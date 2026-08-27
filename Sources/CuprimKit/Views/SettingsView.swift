@@ -1,6 +1,6 @@
 import AppKit
-import SwiftUI
 import CuprimCore
+import SwiftUI
 
 /// Compact grouped Settings — Providers, Display, Refresh and alerts, About.
 struct SettingsView: View {
@@ -57,7 +57,7 @@ struct SettingsView: View {
                     Button("Open Login Items…") { openLoginItemsSettings() }
                         .buttonStyle(.plain)
                         .foregroundStyle(.tint)
-                        .font(.callout)
+                        .font(Typo.rowLabel)
                         .padding(.horizontal, inset)
                         .frame(height: rowHeight, alignment: .leading)
                 }
@@ -69,7 +69,7 @@ struct SettingsView: View {
                     }
                     .buttonStyle(.plain)
                     .foregroundStyle(.tint)
-                    .font(.callout)
+                    .font(Typo.rowLabel)
                     .padding(.horizontal, inset)
                     .frame(height: rowHeight, alignment: .leading)
                 }
@@ -84,7 +84,7 @@ struct SettingsView: View {
                     Link("GitHub", destination: OpenSourceInfo.repositoryURL)
                     Spacer(minLength: 0)
                 }
-                .font(.callout)
+                .font(Typo.rowLabel)
                 .buttonStyle(.plain)
                 .foregroundStyle(.tint)
                 .padding(.horizontal, inset)
@@ -103,7 +103,7 @@ struct SettingsView: View {
     private func toggle(_ title: String, isOn: Binding<Bool>) -> some View {
         HStack(spacing: 8) {
             Text(title)
-                .font(.callout)
+                .font(Typo.rowLabel)
                 .frame(maxWidth: .infinity, alignment: .leading)
             Toggle(title, isOn: isOn)
                 .labelsHidden()
@@ -117,10 +117,10 @@ struct SettingsView: View {
     private func infoRow(_ title: String, _ value: String) -> some View {
         HStack {
             Text(title)
-                .font(.callout)
+                .font(Typo.rowLabel)
             Spacer(minLength: 8)
             Text(value)
-                .font(.callout)
+                .font(Typo.rowLabel)
                 .foregroundStyle(.secondary)
                 .lineLimit(1)
         }
@@ -131,7 +131,7 @@ struct SettingsView: View {
     private var refreshRow: some View {
         HStack {
             Text("Auto-refresh")
-                .font(.callout)
+                .font(Typo.rowLabel)
                 .frame(maxWidth: .infinity, alignment: .leading)
             Picker("Auto-refresh", selection: $preferences.refreshMinutes) {
                 ForEach([1, 2, 5, 10, 15, 30], id: \.self) { minutes in
@@ -148,7 +148,9 @@ struct SettingsView: View {
     }
 
     private var divider: some View {
-        Divider()
+        Rectangle()
+            .fill(Surface.separator)
+            .frame(height: 0.5)
             .padding(.leading, inset)
     }
 
@@ -169,14 +171,14 @@ struct SettingsView: View {
             }
             .frame(maxWidth: .infinity, alignment: .leading)
             .background(
-                RoundedRectangle(cornerRadius: 10, style: .continuous)
-                    .fill(Color.primary.opacity(0.06))
+                RoundedRectangle(cornerRadius: Radius.medium, style: .continuous)
+                    .fill(Surface.hover)
             )
-            .clipShape(RoundedRectangle(cornerRadius: 10, style: .continuous))
+            .clipShape(RoundedRectangle(cornerRadius: Radius.medium, style: .continuous))
 
             if let footer {
                 Text(footer)
-                    .font(.caption)
+                    .font(Typo.metricLabel)
                     .foregroundStyle(.secondary)
                     .padding(.leading, 2)
                     .fixedSize(horizontal: false, vertical: true)
@@ -238,8 +240,8 @@ private struct ProviderSettingsRow: View {
             ProviderIconView(id: id, size: 13, foreground: isOn ? .primary : .secondary)
                 .frame(width: 24, height: 24)
                 .background {
-                    RoundedRectangle(cornerRadius: 6, style: .continuous)
-                        .fill(Color.primary.opacity(0.08))
+                    RoundedRectangle(cornerRadius: Radius.small, style: .continuous)
+                        .fill(Surface.wellFill)
                 }
 
             VStack(alignment: .leading, spacing: 1) {
@@ -248,7 +250,7 @@ private struct ProviderSettingsRow: View {
                     .foregroundStyle(isOn ? .primary : .secondary)
                 if let caption = connectionCaption {
                     Text(caption)
-                        .font(.caption2)
+                        .font(Typo.caption)
                         .foregroundStyle(.secondary)
                 }
             }
@@ -264,7 +266,16 @@ private struct ProviderSettingsRow: View {
         .frame(height: 32)
         .contentShape(Rectangle())
         .accessibilityElement(children: .combine)
-        .accessibilityLabel(id.displayName)
+        .accessibilityLabel(accessibilitySummary)
+    }
+
+    private var accessibilitySummary: String {
+        var parts = [id.displayName]
+        if let caption = connectionCaption {
+            parts.append(caption)
+        }
+        parts.append(isOn ? "On" : "Off")
+        return parts.joined(separator: ", ")
     }
 
     private var connectionCaption: String? {
@@ -272,9 +283,9 @@ private struct ProviderSettingsRow: View {
         switch status {
         case .ready: return "Connected"
         case .stale: return "Saved usage"
-        case .signedOut(let kind):
+        case let .signedOut(kind):
             return kind == .sessionExpired ? "Session expired" : "Not signed in"
-        case .failed(let kind, _): return kind.userMessage
+        case let .failed(kind, _): return kind.userMessage
         case .loading: return "Checking"
         }
     }

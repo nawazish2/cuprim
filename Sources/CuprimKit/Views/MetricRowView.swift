@@ -1,5 +1,5 @@
-import SwiftUI
 import CuprimCore
+import SwiftUI
 
 /// Metric row: label, used/remaining button, compact meter.
 struct MetricRowView: View {
@@ -12,11 +12,17 @@ struct MetricRowView: View {
 
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.colorSchemeContrast) private var contrast
+    @Environment(\.self) private var environment
     @State private var showRemaining = false
     @State private var animatedUsed: CGFloat = 0
 
-    private var meterHeight: CGFloat { GlassChrome.meterHeight }
-    private var isTotal: Bool { metric.kind == .total }
+    private var meterHeight: CGFloat {
+        GlassChrome.meterHeight
+    }
+
+    private var isTotal: Bool {
+        metric.kind == .total
+    }
 
     private var targetUsed: CGFloat {
         guard let f = metric.usedFraction else { return 0 }
@@ -33,14 +39,14 @@ struct MetricRowView: View {
             HStack(alignment: .firstTextBaseline, spacing: 6) {
                 HStack(spacing: 4) {
                     Text(metric.displayLabel)
-                        .font(isTotal ? .caption.weight(.semibold) : .caption2.weight(.medium))
-                        .foregroundStyle(GlassChrome.textSecondary)
+                        .font(isTotal ? .caption.weight(.semibold) : Typo.footnote)
+                        .foregroundStyle(.secondary)
                         .lineLimit(1)
                     if isHighUsage {
                         // A small dot, not the card-level triangle — this
                         // flags one metric row, not the whole provider.
                         Circle()
-                            .fill(QuotaFormatting.meterColor(usedFraction: metric.usedFraction))
+                            .fill(QuotaFormatting.meterColor(usedFraction: metric.usedFraction, in: environment))
                             .frame(width: 5, height: 5)
                             .accessibilityHidden(true)
                     }
@@ -55,12 +61,8 @@ struct MetricRowView: View {
                     }
                 } label: {
                     Text(primaryPercentText)
-                        .font(
-                            .system(isTotal ? .callout : .subheadline, design: .rounded)
-                                .monospacedDigit()
-                                .weight(.bold)
-                        )
-                        .foregroundStyle(QuotaFormatting.meterColor(usedFraction: metric.usedFraction))
+                        .font(Typo.metricValue)
+                        .foregroundStyle(QuotaFormatting.meterColor(usedFraction: metric.usedFraction, in: environment))
                         .contentTransition(.numericText())
                 }
                 .buttonStyle(.plain)
@@ -74,13 +76,13 @@ struct MetricRowView: View {
 
             SparklineView(
                 values: samples,
-                tint: QuotaFormatting.meterColor(usedFraction: metric.usedFraction)
+                tint: QuotaFormatting.meterColor(usedFraction: metric.usedFraction, in: environment)
             )
 
             if showReset, let reset = resetText {
                 Text(reset)
-                    .font(.caption2)
-                    .foregroundStyle(GlassChrome.textTertiary)
+                    .font(Typo.caption)
+                    .foregroundStyle(.tertiary)
                     .frame(maxWidth: .infinity, alignment: .trailing)
             }
         }
@@ -136,11 +138,11 @@ struct MetricRowView: View {
         GeometryReader { geo in
             let used = animatedUsed
             let w = geo.size.width * used
-            let color = QuotaFormatting.meterColor(usedFraction: metric.usedFraction)
+            let color = QuotaFormatting.meterColor(usedFraction: metric.usedFraction, in: environment)
 
             ZStack(alignment: .leading) {
                 Capsule()
-                    .fill(Color.primary.opacity(contrast == .increased ? 0.18 : 0.11))
+                    .fill(contrast == .increased ? AnyShapeStyle(Surface.meterTrackIncreasedContrast) : AnyShapeStyle(Surface.meterTrack))
                     .frame(height: meterHeight)
 
                 if used > 0.001 {

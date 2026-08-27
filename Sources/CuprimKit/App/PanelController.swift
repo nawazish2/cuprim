@@ -1,12 +1,17 @@
 import AppKit
+import CuprimCore
 import QuartzCore
 import SwiftUI
-import CuprimCore
 
 @MainActor
 final class KeyablePanel: NSPanel {
-    override var canBecomeKey: Bool { true }
-    override var canBecomeMain: Bool { false }
+    override var canBecomeKey: Bool {
+        true
+    }
+
+    override var canBecomeMain: Bool {
+        false
+    }
 }
 
 @MainActor
@@ -42,12 +47,19 @@ final class PanelController: NSObject, NSWindowDelegate {
         super.init()
     }
 
-    var isVisible: Bool { panel?.isVisible == true && !isHiding }
+    var isVisible: Bool {
+        panel?.isVisible == true && !isHiding
+    }
+
     private var isHiding = false
 
     func toggle(relativeTo statusButton: NSStatusBarButton) {
         self.statusButton = statusButton
-        if isVisible { hide() } else { show(relativeTo: statusButton) }
+        if isVisible {
+            hide()
+        } else {
+            show(relativeTo: statusButton)
+        }
     }
 
     func show(relativeTo statusButton: NSStatusBarButton) {
@@ -112,6 +124,7 @@ final class PanelController: NSObject, NSWindowDelegate {
             panel.alphaValue = 1
             panel.orderFrontRegardless()
             panel.makeKey()
+            panel.invalidateShadow()
             return
         }
 
@@ -126,6 +139,13 @@ final class PanelController: NSObject, NSWindowDelegate {
             ctx.allowsImplicitAnimation = true
             panel.animator().alphaValue = 1
             applyScale(1, to: panel, animated: true)
+        } completionHandler: {
+            Task { @MainActor in
+                // The scale transform is done animating by the time this
+                // fires, so the shadow derives from the settled (not
+                // mid-scale) content.
+                panel.invalidateShadow()
+            }
         }
     }
 
@@ -138,20 +158,20 @@ final class PanelController: NSObject, NSWindowDelegate {
         }
 
         isHiding = true
-        NSAnimationContext.runAnimationGroup({ ctx in
+        NSAnimationContext.runAnimationGroup { ctx in
             ctx.duration = 0.16
             ctx.timingFunction = CAMediaTimingFunction(name: .easeIn)
             ctx.allowsImplicitAnimation = true
             panel.animator().alphaValue = 0
             applyScale(0.96, to: panel, animated: true)
-        }, completionHandler: { [weak self] in
+        } completionHandler: { [weak self] in
             Task { @MainActor in
                 guard let self else { return }
                 panel.orderOut(nil)
                 self.resetPresentation(panel)
                 self.isHiding = false
             }
-        })
+        }
     }
 
     private func applyScale(_ scale: CGFloat, to panel: KeyablePanel, animated: Bool = false) {
@@ -197,7 +217,9 @@ final class PanelController: NSObject, NSWindowDelegate {
     }
 
     private func ensurePanel() -> KeyablePanel {
-        if let panel { return panel }
+        if let panel {
+            return panel
+        }
 
         let panel = KeyablePanel(
             contentRect: NSRect(origin: .zero, size: contentSize),
@@ -207,7 +229,7 @@ final class PanelController: NSObject, NSWindowDelegate {
         )
         panel.isOpaque = false
         panel.backgroundColor = .clear
-        panel.hasShadow = false
+        panel.hasShadow = true
         panel.level = .floating
         panel.collectionBehavior = [.canJoinAllSpaces, .fullScreenAuxiliary, .transient]
         panel.isFloatingPanel = true
@@ -222,7 +244,7 @@ final class PanelController: NSObject, NSWindowDelegate {
         return panel
     }
 
-    private func clickIsOnStatusItem(_ event: NSEvent) -> Bool {
+    private func clickIsOnStatusItem(_: NSEvent) -> Bool {
         guard let button = statusButton, let window = button.window else { return false }
         return window.frame.insetBy(dx: -6, dy: -6).contains(NSEvent.mouseLocation)
     }
@@ -244,7 +266,9 @@ final class PanelController: NSObject, NSWindowDelegate {
         }
         globalMonitor = NSEvent.addGlobalMonitorForEvents(matching: [.leftMouseDown, .rightMouseDown]) { [weak self] event in
             guard let self else { return }
-            if self.clickIsOnStatusItem(event) { return }
+            if self.clickIsOnStatusItem(event) {
+                return
+            }
             self.hide()
         }
     }

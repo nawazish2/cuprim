@@ -1,5 +1,5 @@
-import SwiftUI
 import CuprimCore
+import SwiftUI
 
 /// A thin usage trend line for one metric.
 ///
@@ -12,7 +12,7 @@ struct SparklineView: View {
     /// Oldest first. `nil` is a refresh that produced no reading and leaves a
     /// visible break in the line rather than a straight interpolation across it.
     let values: [Double?]
-    var tint: Color = GlassChrome.usageBlue
+    var tint: Color = .init(nsColor: .systemBlue)
     var height: CGFloat = 14
 
     private static let lineWidth: CGFloat = 1.5
@@ -77,7 +77,9 @@ struct SparklineView: View {
         var current: [CGPoint] = []
         for (index, value) in values.enumerated() {
             guard let value else {
-                if !current.isEmpty { runs.append(current) }
+                if !current.isEmpty {
+                    runs.append(current)
+                }
                 current = []
                 continue
             }
@@ -88,7 +90,9 @@ struct SparklineView: View {
                 )
             )
         }
-        if !current.isEmpty { runs.append(current) }
+        if !current.isEmpty {
+            runs.append(current)
+        }
         return runs
     }
 

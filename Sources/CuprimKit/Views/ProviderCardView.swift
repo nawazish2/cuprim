@@ -1,5 +1,5 @@
-import SwiftUI
 import CuprimCore
+import SwiftUI
 
 struct ProviderCardView: View {
     let id: ProviderID
@@ -15,6 +15,8 @@ struct ProviderCardView: View {
     /// Burn-rate forecast for a metric id.
     var projection: (String) -> BurnProjection = { _ in .unknown(.tooFewSamples) }
 
+    @Environment(\.self) private var environment
+
     private var displaySnapshot: ProviderSnapshot? {
         presentation.snapshot ?? snapshot
     }
@@ -23,9 +25,13 @@ struct ProviderCardView: View {
         displaySnapshot?.resetPresentation() ?? ResetPresentation(shared: nil, perMetric: false)
     }
 
-    private var sharedResetDate: Date? { resetPresentation.shared }
+    private var sharedResetDate: Date? {
+        resetPresentation.shared
+    }
 
-    private var showsPerMetricReset: Bool { resetPresentation.perMetric }
+    private var showsPerMetricReset: Bool {
+        resetPresentation.perMetric
+    }
 
     var body: some View {
         VStack(alignment: .leading, spacing: 7) {
@@ -45,8 +51,8 @@ struct ProviderCardView: View {
             ProviderIconWell(id: id, size: GlassChrome.providerIconSize)
 
             Text(id.displayName)
-                .font(.subheadline.weight(.semibold))
-                .foregroundStyle(GlassChrome.textPrimary)
+                .font(Typo.providerName)
+                .foregroundStyle(.primary)
 
             if let plan = displaySnapshot?.planName, !plan.isEmpty, showsMeters {
                 PlanBadgeView(title: plan)
@@ -59,7 +65,7 @@ struct ProviderCardView: View {
     private var showsMeters: Bool {
         switch presentation {
         case .ready, .stale: return true
-        case .failed(_, let lastGood): return lastGood != nil
+        case let .failed(_, lastGood): return lastGood != nil
         default: return false
         }
     }
@@ -69,15 +75,15 @@ struct ProviderCardView: View {
         switch presentation {
         case .loading:
             Text("Checking…")
-                .font(.caption)
-                .foregroundStyle(GlassChrome.textSecondary)
-        case .ready(let snapshot):
+                .font(Typo.metricLabel)
+                .foregroundStyle(.secondary)
+        case let .ready(snapshot):
             meters(snapshot, staleCaption: nil)
-        case .stale(let snapshot, let failure):
+        case let .stale(snapshot, failure):
             meters(snapshot, staleCaption: staleCaption(failure: failure, fetchedAt: snapshot.fetchedAt))
-        case .signedOut(let kind):
+        case let .signedOut(kind):
             signedOut(kind)
-        case .failed(let kind, let lastGood):
+        case let .failed(kind, lastGood):
             if let lastGood {
                 meters(lastGood, staleCaption: kind.userMessage)
             } else {
@@ -94,17 +100,17 @@ struct ProviderCardView: View {
             // row is high" at a glance.
             HStack(spacing: 4) {
                 Image(systemName: "exclamationmark.triangle.fill")
-                    .font(.caption2)
+                    .font(Typo.caption)
                 Text("Limit reached")
-                    .font(.caption2.weight(.medium))
+                    .font(Typo.footnote)
             }
-            .foregroundStyle(GlassChrome.usageRed)
+            .foregroundStyle(QuotaFormatting.meterColor(usedFraction: 1.0, in: environment))
         }
 
         if snapshot.metrics.isEmpty {
             Text("Limit details aren’t available right now.")
-                .font(.caption)
-                .foregroundStyle(GlassChrome.textTertiary)
+                .font(Typo.metricLabel)
+                .foregroundStyle(.tertiary)
         } else {
             VStack(alignment: .leading, spacing: 6) {
                 ForEach(snapshot.metrics) { metric in
@@ -123,22 +129,22 @@ struct ProviderCardView: View {
             // so an uncertain forecast renders nothing rather than a hedge.
             if let caption = projectionCaption(snapshot) {
                 Label(caption, systemImage: "chart.line.uptrend.xyaxis")
-                    .font(.caption2.weight(.medium))
-                    .foregroundStyle(GlassChrome.textTertiary)
+                    .font(Typo.footnote)
+                    .foregroundStyle(.tertiary)
                     .frame(maxWidth: .infinity, alignment: .leading)
             }
 
             if let date = sharedResetDate {
                 Label(QuotaFormatting.resetLabel(for: date, absolute: absoluteResets), systemImage: "arrow.counterclockwise")
-                    .font(.caption2.weight(.medium))
-                    .foregroundStyle(GlassChrome.textTertiary)
+                    .font(Typo.footnote)
+                    .foregroundStyle(.tertiary)
                     .frame(maxWidth: .infinity, alignment: .trailing)
             }
 
             if let staleCaption {
                 Text(staleCaption)
-                    .font(.caption2.weight(.medium))
-                    .foregroundStyle(GlassChrome.textTertiary)
+                    .font(Typo.footnote)
+                    .foregroundStyle(.tertiary)
                     .frame(maxWidth: .infinity, alignment: .leading)
             }
         }
@@ -160,8 +166,8 @@ struct ProviderCardView: View {
     private func signedOut(_ kind: ProviderFailureKind) -> some View {
         VStack(alignment: .leading, spacing: 8) {
             Text(kind == .sessionExpired ? "Session expired. Sign in again." : ProviderLoginAction.hint(for: id))
-                .font(.caption)
-                .foregroundStyle(GlassChrome.textSecondary)
+                .font(Typo.metricLabel)
+                .foregroundStyle(.secondary)
                 .fixedSize(horizontal: false, vertical: true)
             actionButtons(kind: kind)
         }
@@ -170,18 +176,17 @@ struct ProviderCardView: View {
     private func failed(_ kind: ProviderFailureKind) -> some View {
         VStack(alignment: .leading, spacing: 8) {
             Text(kind.userMessage)
-                .font(.caption)
-                .foregroundStyle(GlassChrome.textSecondary)
+                .font(Typo.metricLabel)
+                .foregroundStyle(.secondary)
             actionButtons(kind: kind)
         }
     }
 
-    @ViewBuilder
     private func actionButtons(kind: ProviderFailureKind) -> some View {
         HStack(spacing: 8) {
             let action = ProviderLoginAction.primary(for: id)
             switch action {
-            case .copyCommand(let command):
+            case let .copyCommand(command):
                 Button(copiedCommand == command ? "Copied" : action.title) {
                     onCopy(command)
                     action.perform()

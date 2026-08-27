@@ -1,5 +1,5 @@
-import SwiftUI
 import CuprimCore
+import SwiftUI
 
 enum ProviderTab: Hashable, Identifiable {
     case overview
@@ -8,7 +8,7 @@ enum ProviderTab: Hashable, Identifiable {
     var id: String {
         switch self {
         case .overview: "overview"
-        case .provider(let id): id.rawValue
+        case let .provider(id): id.rawValue
         }
     }
 }
@@ -37,8 +37,8 @@ struct ProviderTabBar: View {
                         size: 15,
                         opticalScale: id.tabMarkScale,
                         foreground: selection == .provider(id)
-                            ? GlassChrome.textTabActive
-                            : GlassChrome.textTabIdle,
+                            ? .primary
+                            : .secondary,
                         // Distinct from Claude's actual mark, which is
                         // itself a sparkle/asterisk burst — reusing
                         // ProviderID.systemImage ("sparkles") here would
@@ -52,9 +52,9 @@ struct ProviderTabBar: View {
         .background {
             ZStack {
                 Capsule(style: .continuous)
-                    .fill(Color.primary.opacity(contrast == .increased ? 0.10 : 0.055))
+                    .fill(contrast == .increased ? Surface.tabTrackIncreasedContrast : Surface.tabTrack)
                 Capsule(style: .continuous)
-                    .strokeBorder(Color.primary.opacity(contrast == .increased ? 0.18 : 0.08), lineWidth: 0.5)
+                    .strokeBorder(contrast == .increased ? Surface.tabTrackStrokeIncreasedContrast : Surface.tabTrackStroke, lineWidth: 0.5)
             }
         }
         .accessibilityElement(children: .contain)
@@ -90,7 +90,7 @@ struct ProviderTabBar: View {
     private func shortcut(for tab: ProviderTab) -> KeyEquivalent {
         switch tab {
         case .overview: "0"
-        case .provider(let id):
+        case let .provider(id):
             switch id {
             case .claude: "1"
             case .codex: "2"
@@ -111,23 +111,24 @@ private struct TabSegment<Icon: View>: View {
     let icon: Icon
     let action: () -> Void
 
+    @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
     @State private var hovered = false
 
     var body: some View {
         Button(action: action) {
             icon
-                .foregroundStyle(selected ? GlassChrome.textTabActive : GlassChrome.textTabIdle)
+                .foregroundStyle(selected ? .primary : .secondary)
                 .frame(maxWidth: .infinity)
                 .frame(height: 22)
                 .background {
                     if selected {
                         Capsule(style: .continuous)
-                            .fill(Color.primary.opacity(contrast == .increased ? 0.22 : 0.16))
-                            .shadow(color: Color.black.opacity(reduceMotion ? 0 : 0.18), radius: 1, y: 0.5)
+                            .fill(contrast == .increased ? Surface.tabSelectedIncreasedContrast : Surface.tabSelected)
+                            .shadow(color: Color.primary.opacity(reduceTransparency ? 0 : 0.18), radius: 1, y: 0.5)
                             .matchedGeometryEffect(id: "tab-pill", in: namespace)
                     } else if hovered {
                         Capsule(style: .continuous)
-                            .fill(Color.primary.opacity(0.06))
+                            .fill(Surface.hover)
                     }
                 }
                 .contentShape(Capsule(style: .continuous))

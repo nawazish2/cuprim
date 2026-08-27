@@ -1,11 +1,12 @@
-import SwiftUI
 import CuprimCore
+import SwiftUI
 
-/// Compact dashboard tokens — one native Liquid Glass shell, quiet grouped rows.
+/// Panel geometry, kept at their current — deliberately off-grid in places —
+/// values. See `ae854e1`: `inset`/`cardPad`/`cardGap` etc. were hand-tuned
+/// and re-gridding them to `Spacing` would visibly change the panel.
 enum GlassChrome {
-    // 4pt-based spacing/radius scale shared across the panel.
-    static let panelCorner: CGFloat = 14
-    static let cardCorner: CGFloat = 12
+    static let panelCorner: CGFloat = Radius.large
+    static let cardCorner: CGFloat = Radius.medium
     static let panelWidth: CGFloat = 288
     static let panelHeight: CGFloat = 380
     static let outerPad: CGFloat = 0
@@ -15,45 +16,27 @@ enum GlassChrome {
     static let scrollBottomPad: CGFloat = 10
     static let meterHeight: CGFloat = 6
     static let providerIconSize: CGFloat = 16
-
-    /// Meter severity colors, keyed to the same thresholds as
-    /// `Formatting.meterColor`. Single source of truth for usage-state color.
-    static let usageBlue = Color(red: 0.24, green: 0.55, blue: 0.98)
-    static let usageAmber = Color(red: 0.96, green: 0.68, blue: 0.22)
-    static let usageOrange = Color(red: 0.95, green: 0.43, blue: 0.20)
-    static let usageRed = Color(red: 0.96, green: 0.28, blue: 0.32)
-
-    static let textPrimary = Color.primary.opacity(0.98)
-    static let textSecondary = Color.primary.opacity(0.78)
-    static let textTertiary = Color.primary.opacity(0.62)
-    static let textTabIdle = Color.primary.opacity(0.68)
-    static let textTabActive = Color.primary.opacity(0.98)
-
-    static let panelScrimDark = Color.black.opacity(0.28)
-    static let panelScrimLight = Color.white.opacity(0.58)
-    static let cardFill = Color.primary.opacity(0.045)
-    static let cardStroke = Color.primary.opacity(0.10)
 }
 
 struct GlassPanelBackground: ViewModifier {
-    @Environment(\.colorScheme) private var colorScheme
     @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
 
     func body(content: Content) -> some View {
         let shape = RoundedRectangle(cornerRadius: GlassChrome.panelCorner, style: .continuous)
-        let scrim = colorScheme == .dark
-            ? GlassChrome.panelScrimDark
-            : GlassChrome.panelScrimLight
 
-        content
-            .background {
-                shape.fill(reduceTransparency ? Color(nsColor: .windowBackgroundColor) : scrim)
-            }
-            .modifier(OptionalGlassEffect(enabled: !reduceTransparency, shape: shape))
-            .overlay {
-                shape.strokeBorder(Color.primary.opacity(0.14), lineWidth: 0.5)
-            }
-            .clipShape(shape)
+        GlassEffectContainer {
+            content
+                .background {
+                    if reduceTransparency {
+                        shape.fill(Color(nsColor: .windowBackgroundColor))
+                    }
+                }
+                .modifier(OptionalGlassEffect(enabled: !reduceTransparency, shape: shape))
+                .overlay {
+                    shape.strokeBorder(Color.primary.opacity(0.14), lineWidth: 0.5)
+                }
+                .clipShape(shape)
+        }
     }
 }
 
@@ -63,7 +46,7 @@ private struct OptionalGlassEffect<S: Shape>: ViewModifier {
 
     func body(content: Content) -> some View {
         if enabled {
-            content.glassEffect(.regular.interactive(), in: shape)
+            content.glassEffect(.regular, in: shape)
         } else {
             content
         }
@@ -72,25 +55,29 @@ private struct OptionalGlassEffect<S: Shape>: ViewModifier {
 
 struct GroupedCardBackground: ViewModifier {
     @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.colorSchemeContrast) private var contrast
 
     func body(content: Content) -> some View {
         let shape = RoundedRectangle(cornerRadius: GlassChrome.cardCorner, style: .continuous)
-        let fill = contrast == .increased
-            ? Color.primary.opacity(0.08)
-            : GlassChrome.cardFill
+        let fill: AnyShapeStyle = contrast == .increased
+            ? AnyShapeStyle(Surface.cardIncreasedContrast)
+            : AnyShapeStyle(Surface.card)
         content
             .background {
-                shape.fill(reduceTransparency ? Color(nsColor: .controlBackgroundColor) : fill)
+                shape.fill(reduceTransparency ? AnyShapeStyle(Color(nsColor: .controlBackgroundColor)) : fill)
             }
             .overlay {
-                shape.strokeBorder(GlassChrome.cardStroke, lineWidth: contrast == .increased ? 1 : 0.5)
+                shape.strokeBorder(Surface.cardStroke, lineWidth: contrast == .increased ? 1 : 0.5)
             }
     }
 }
 
 extension View {
-    func cuprimGlassPanel() -> some View { modifier(GlassPanelBackground()) }
-    func cuprimGroupedCard() -> some View { modifier(GroupedCardBackground()) }
+    func cuprimGlassPanel() -> some View {
+        modifier(GlassPanelBackground())
+    }
+
+    func cuprimGroupedCard() -> some View {
+        modifier(GroupedCardBackground())
+    }
 }

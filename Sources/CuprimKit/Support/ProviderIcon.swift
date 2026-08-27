@@ -1,13 +1,13 @@
 import AppKit
-import SwiftUI
 import CuprimCore
+import SwiftUI
 
 /// Monochrome brand mark; color controlled by `foreground`.
 struct ProviderIconView: View {
     let id: ProviderID
     var size: CGFloat = 15
     var opticalScale: CGFloat = 1
-    var foreground: Color = Color.primary.opacity(0.92)
+    var foreground: Color = .primary
     /// Force a specific SF Symbol instead of the brand asset. Grok's
     /// ring-and-diagonal mark reads as a "no entry" glyph at very small
     /// monochrome sizes (the tab bar) no matter how it's scaled — there's
@@ -55,14 +55,16 @@ struct ProviderIconWell: View {
     let id: ProviderID
     var size: CGFloat = 22
 
-    private var well: CGFloat { max(26, size + 8) }
+    private var well: CGFloat {
+        max(26, size + 8)
+    }
 
     var body: some View {
-        ProviderIconView(id: id, size: size, foreground: GlassChrome.textPrimary)
+        ProviderIconView(id: id, size: size, foreground: .primary)
             .frame(width: well, height: well)
             .background {
                 Circle()
-                    .fill(Color.primary.opacity(0.11))
+                    .fill(Surface.wellFill)
             }
     }
 }
@@ -72,14 +74,14 @@ struct PlanBadgeView: View {
 
     var body: some View {
         Text(title)
-            .font(.system(size: 10, weight: .medium))
-            .foregroundStyle(GlassChrome.textTertiary.opacity(0.95))
+            .font(Typo.footnote)
+            .foregroundStyle(.tertiary)
             .lineLimit(1)
             .padding(.horizontal, 6)
             .padding(.vertical, 1.5)
             .background {
                 Capsule(style: .continuous)
-                    .fill(Color.primary.opacity(0.08))
+                    .fill(Surface.wellFill)
             }
     }
 }

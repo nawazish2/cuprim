@@ -1,6 +1,6 @@
 import AppKit
-import SwiftUI
 import CuprimCore
+import SwiftUI
 
 /// Native-minimal Liquid Glass panel — one glass shell, grouped data.
 struct DashboardView: View {
@@ -24,7 +24,7 @@ struct DashboardView: View {
         switch uiState.selectedTab {
         case .overview:
             return usage.visibleProviderIDs
-        case .provider(let id):
+        case let .provider(id):
             return preferences.isEnabled(id) ? [id] : []
         }
     }
@@ -89,10 +89,10 @@ struct DashboardView: View {
         }
         .frame(width: panelWidth, height: panelHeight, alignment: .top)
         .cuprimGlassPanel()
-        .frame(width: panelWidth, height: panelHeight)
         .onChange(of: tabProviders.map(\.rawValue).joined(separator: ",")) { _, _ in
-            if case .provider(let id) = uiState.selectedTab,
-               !preferences.isEnabled(id) {
+            if case let .provider(id) = uiState.selectedTab,
+               !preferences.isEnabled(id)
+            {
                 uiState.selectedTab = .overview
             }
         }
@@ -100,26 +100,21 @@ struct DashboardView: View {
             reduceMotion ? nil : .spring(response: 0.28, dampingFraction: 0.86),
             value: uiState.selectedTab
         )
-        .onAppear {
-            if !filteredIDs.isEmpty, !preferences.showsFirstLaunchSetup {
-                return
-            }
-        }
     }
 
     private var header: some View {
         HStack(alignment: .center, spacing: 7) {
-            CupBrandMark(size: 16, foreground: GlassChrome.textSecondary)
+            CupBrandMark(size: 16, foreground: .secondary)
 
             VStack(alignment: .leading, spacing: 0) {
                 Text("Cuprim")
-                    .font(.headline.weight(.semibold))
+                    .font(Typo.panelTitle)
                     .tracking(-0.15)
-                    .foregroundStyle(GlassChrome.textPrimary)
+                    .foregroundStyle(.primary)
 
                 Text(updatedSubtitle)
-                    .font(.caption2)
-                    .foregroundStyle(GlassChrome.textTertiary)
+                    .font(Typo.caption)
+                    .foregroundStyle(.tertiary)
             }
 
             Spacer(minLength: 4)
@@ -129,18 +124,12 @@ struct DashboardView: View {
             } label: {
                 Image(systemName: AppSymbols.refresh)
                     .font(.system(size: 11, weight: .semibold))
-                    .foregroundStyle(GlassChrome.textSecondary)
+                    .foregroundStyle(.secondary)
                     .symbolEffect(.rotate, isActive: usage.isRefreshing && !reduceMotion)
                     .frame(width: 24, height: 24)
-                    .background {
-                        Circle().fill(Color.primary.opacity(0.08))
-                            .overlay {
-                                Circle().strokeBorder(Color.primary.opacity(0.10), lineWidth: 0.5)
-                            }
-                    }
-                    .contentShape(Circle())
             }
-            .buttonStyle(.plain)
+            .buttonStyle(.glass)
+            .buttonBorderShape(.circle)
             .disabled(usage.isRefreshing)
             .help(refreshHelp)
             .keyboardShortcut("r", modifiers: .command)
@@ -156,7 +145,9 @@ struct DashboardView: View {
     }
 
     private var refreshHelp: String {
-        if usage.isRefreshing { return "Refresh" }
+        if usage.isRefreshing {
+            return "Refresh"
+        }
         if let updated = QuotaFormatting.updatedLabel(for: usage.lastSuccessfulRefresh) {
             return "Refresh (\(updated))"
         }
@@ -165,14 +156,14 @@ struct DashboardView: View {
 
     private var offlineBanner: some View {
         Text("You’re offline. Showing last saved usage.")
-            .font(.caption2.weight(.medium))
-            .foregroundStyle(GlassChrome.textSecondary)
+            .font(Typo.footnote)
+            .foregroundStyle(.secondary)
             .padding(.horizontal, 10)
             .padding(.vertical, 7)
             .frame(maxWidth: .infinity, alignment: .leading)
             .background {
                 RoundedRectangle(cornerRadius: 8, style: .continuous)
-                    .fill(Color.primary.opacity(0.06))
+                    .fill(Surface.hover)
             }
             .accessibilityLabel("Offline. Showing last saved usage.")
     }
@@ -180,8 +171,8 @@ struct DashboardView: View {
     private var firstLaunchIntro: some View {
         VStack(alignment: .leading, spacing: 6) {
             Text("Usage appears from apps already signed in on this Mac.")
-                .font(.caption)
-                .foregroundStyle(GlassChrome.textSecondary)
+                .font(Typo.metricLabel)
+                .foregroundStyle(.secondary)
                 .fixedSize(horizontal: false, vertical: true)
             Button("Continue") {
                 preferences.completeFirstLaunch()
@@ -197,7 +188,7 @@ struct DashboardView: View {
     private var footer: some View {
         VStack(spacing: 0) {
             Rectangle()
-                .fill(Color.primary.opacity(0.12))
+                .fill(Surface.separator)
                 .frame(height: 0.5)
 
             VStack(spacing: 1) {
@@ -219,14 +210,14 @@ struct DashboardView: View {
         VStack(alignment: .leading, spacing: 8) {
             Text(uiState.selectedTab == .overview ? "Nothing to show yet" : "No data")
                 .font(.subheadline.weight(.semibold))
-                .foregroundStyle(GlassChrome.textPrimary)
+                .foregroundStyle(.primary)
             Text(
                 uiState.selectedTab == .overview
                     ? "Sign in to Claude, Codex, Cursor, or Grok on this Mac."
                     : emptyProviderHint
             )
-            .font(.caption)
-            .foregroundStyle(GlassChrome.textSecondary)
+            .font(Typo.metricLabel)
+            .foregroundStyle(.secondary)
             .fixedSize(horizontal: false, vertical: true)
 
             if uiState.selectedTab == .overview {
@@ -242,7 +233,7 @@ struct DashboardView: View {
     }
 
     private var emptyProviderHint: String {
-        guard case .provider(let id) = uiState.selectedTab else {
+        guard case let .provider(id) = uiState.selectedTab else {
             return "This provider has no usage to show."
         }
         return ProviderLoginAction.hint(for: id)
@@ -254,7 +245,9 @@ struct DashboardView: View {
         copiedCommand = command
         Task { @MainActor in
             try? await Task.sleep(for: .seconds(1.6))
-            if copiedCommand == command { copiedCommand = nil }
+            if copiedCommand == command {
+                copiedCommand = nil
+            }
         }
     }
 }
@@ -285,19 +278,19 @@ private struct NativeMenuRowButton: View {
                     .font(.subheadline.weight(.medium))
                 Spacer(minLength: 12)
                 Text(shortcut)
-                    .font(.caption2.weight(.medium))
+                    .font(Typo.footnote)
                     .monospacedDigit()
                     .opacity(isHovered ? 0.95 : 0.62)
             }
-            .foregroundStyle(isHovered ? Color.white : GlassChrome.textPrimary)
+            .foregroundStyle(isHovered ? Color(nsColor: .selectedMenuItemTextColor) : Color.primary)
             .padding(.horizontal, 10)
             .padding(.vertical, 3)
             .frame(maxWidth: .infinity, alignment: .leading)
             .background {
-                RoundedRectangle(cornerRadius: 6, style: .continuous)
+                RoundedRectangle(cornerRadius: Radius.small, style: .continuous)
                     .fill(isHovered ? Color.accentColor : Color.clear)
             }
-            .contentShape(RoundedRectangle(cornerRadius: 6, style: .continuous))
+            .contentShape(RoundedRectangle(cornerRadius: Radius.small, style: .continuous))
         }
         .buttonStyle(.plain)
         .onHover { hovering in

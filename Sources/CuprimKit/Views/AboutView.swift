@@ -3,25 +3,31 @@ import SwiftUI
 
 /// Open-source About panel: icon, name, version, credit, GitHub.
 struct AboutView: View {
+    @Environment(\.colorScheme) private var colorScheme
+
     var body: some View {
         VStack(spacing: 0) {
             Spacer(minLength: 36)
 
             appIcon
                 .frame(width: 96, height: 96)
-                .shadow(color: .black.opacity(0.28), radius: 16, y: 6)
+                // A drop shadow stays dark in both appearances — `Color.primary`
+                // would invert to white and read as a glow in dark mode. Only the
+                // opacity changes, since dark backdrops need a deeper shadow.
+                .shadow(color: .black.opacity(colorScheme == .dark ? 0.44 : 0.24), radius: 16, y: 6)
+                .accessibilityHidden(true)
 
             Text("Cuprim")
-                .font(.system(size: 28, weight: .semibold))
+                .font(Typo.windowTitle)
                 .padding(.top, 20)
 
             Text(OpenSourceInfo.versionString)
-                .font(.system(size: 13))
+                .font(Typo.bodyText)
                 .foregroundStyle(.secondary)
                 .padding(.top, 6)
 
             Text("Private · No telemetry · MIT")
-                .font(.system(size: 12))
+                .font(Typo.bodySecondary)
                 .foregroundStyle(.secondary)
                 .padding(.top, 10)
 
@@ -38,7 +44,7 @@ struct AboutView: View {
                     Link("GitHub", destination: OpenSourceInfo.repositoryURL)
                 }
             }
-            .font(.system(size: 13))
+            .font(Typo.bodyText)
             .padding(.top, 22)
 
             Spacer(minLength: 36)
@@ -54,15 +60,15 @@ struct AboutView: View {
                 .resizable()
                 .interpolation(.high)
                 .aspectRatio(contentMode: .fit)
-                .clipShape(RoundedRectangle(cornerRadius: 20, style: .continuous))
+                .clipShape(RoundedRectangle(cornerRadius: Radius.large, style: .continuous))
         } else {
             ZStack {
-                RoundedRectangle(cornerRadius: 20, style: .continuous)
+                RoundedRectangle(cornerRadius: Radius.large, style: .continuous)
                     .fill(
                         LinearGradient(
                             colors: [
                                 Color(red: 0.14, green: 0.16, blue: 0.19),
-                                Color(red: 0.05, green: 0.06, blue: 0.08)
+                                Color(red: 0.05, green: 0.06, blue: 0.08),
                             ],
                             startPoint: .top,
                             endPoint: .bottom
@@ -74,14 +80,14 @@ struct AboutView: View {
                         LinearGradient(
                             colors: [
                                 Color(red: 0.0, green: 0.45, blue: 0.92),
-                                Color(red: 0.0, green: 0.35, blue: 0.85)
+                                Color(red: 0.0, green: 0.35, blue: 0.85),
                             ],
                             startPoint: .topLeading,
                             endPoint: .bottomTrailing
                         )
                     )
             }
-            .clipShape(RoundedRectangle(cornerRadius: 20, style: .continuous))
+            .clipShape(RoundedRectangle(cornerRadius: Radius.large, style: .continuous))
         }
     }
 }
@@ -100,7 +106,8 @@ enum AppIconImage {
             return master
         }
         if let url = Bundle.main.url(forResource: "AppIcon", withExtension: "icns"),
-           let image = NSImage(contentsOf: url) {
+           let image = NSImage(contentsOf: url)
+        {
             return image
         }
         return NSApplication.shared.applicationIconImage
