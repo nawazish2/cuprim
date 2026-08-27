@@ -1,0 +1,49 @@
+Building for debugging...
+[Planning deferred tasks]
+[15 / 26] TokenBarTests-product
+[19 / 34]
+[20 / 34]
+[28 / 34] TokenBarTests-product
+[30 / 34] TokenBarTests-product
+Build complete! (1.74 secs)
+Test Suite 'All tests' started at 2026-08-07 16:12:25.495.
+Test Suite 'TokenBarTests.xctest' started at 2026-08-07 16:12:25.495.
+Test Suite 'ShippedLogicTests' started at 2026-08-07 16:12:25.496.
+Test Case '-[TokenBarTests.ShippedLogicTests testClamp01Bounds]' started.
+Test Case '-[TokenBarTests.ShippedLogicTests testClamp01Bounds]' passed (0.001 seconds).
+Test Case '-[TokenBarTests.ShippedLogicTests testCodexWindowClassification]' started.
+Test Case '-[TokenBarTests.ShippedLogicTests testCodexWindowClassification]' passed (0.000 seconds).
+Test Case '-[TokenBarTests.ShippedLogicTests testFractionFromRawPercentOrUnit]' started.
+Test Case '-[TokenBarTests.ShippedLogicTests testFractionFromRawPercentOrUnit]' passed (0.000 seconds).
+Test Case '-[TokenBarTests.ShippedLogicTests testFractionFromWholePercentBoundary]' started.
+Test Case '-[TokenBarTests.ShippedLogicTests testFractionFromWholePercentBoundary]' passed (0.000 seconds).
+Test Case '-[TokenBarTests.ShippedLogicTests testGenericErrorMapsToErrorStatus]' started.
+Test Case '-[TokenBarTests.ShippedLogicTests testGenericErrorMapsToErrorStatus]' passed (0.001 seconds).
+Test Case '-[TokenBarTests.ShippedLogicTests testHTTPErrorMapsToErrorStatus]' started.
+Test Case '-[TokenBarTests.ShippedLogicTests testHTTPErrorMapsToErrorStatus]' passed (0.000 seconds).
+Test Case '-[TokenBarTests.ShippedLogicTests testKnownProviderPercentFieldsUsePercentScale]' started.
+Test Case '-[TokenBarTests.ShippedLogicTests testKnownProviderPercentFieldsUsePercentScale]' passed (0.000 seconds).
+Test Case '-[TokenBarTests.ShippedLogicTests testNotLoggedInErrorMapsToNotLoggedInStatus]' started.
+Test Case '-[TokenBarTests.ShippedLogicTests testNotLoggedInErrorMapsToNotLoggedInStatus]' passed (0.000 seconds).
+Test Case '-[TokenBarTests.ShippedLogicTests testRemainingAndUsedLabels]' started.
+Test Case '-[TokenBarTests.ShippedLogicTests testRemainingAndUsedLabels]' passed (0.000 seconds).
+Test Case '-[TokenBarTests.ShippedLogicTests testRemainingAndUsedPercent]' started.
+Test Case '-[TokenBarTests.ShippedLogicTests testRemainingAndUsedPercent]' passed (0.000 seconds).
+Test Case '-[TokenBarTests.ShippedLogicTests testResetLabelFarFallsBackToRelativeWhenAbsoluteDisabled]' started.
+Test Case '-[TokenBarTests.ShippedLogicTests testResetLabelFarFallsBackToRelativeWhenAbsoluteDisabled]' passed (0.000 seconds).
+Test Case '-[TokenBarTests.ShippedLogicTests testResetLabelFarIsAbsoluteWhenEnabled]' started.
+Test Case '-[TokenBarTests.ShippedLogicTests testResetLabelFarIsAbsoluteWhenEnabled]' passed (0.000 seconds).
+Test Case '-[TokenBarTests.ShippedLogicTests testResetLabelNearbyIsRelativeOnly]' started.
+Test Case '-[TokenBarTests.ShippedLogicTests testResetLabelNearbyIsRelativeOnly]' passed (0.000 seconds).
+Test Case '-[TokenBarTests.ShippedLogicTests testResetLabelPastIsSoon]' started.
+Test Case '-[TokenBarTests.ShippedLogicTests testResetLabelPastIsSoon]' passed (0.000 seconds).
+Test Suite 'ShippedLogicTests' passed at 2026-08-07 16:12:25.500.
+	 Executed 14 tests, with 0 failures (0 unexpected) in 0.004 (0.005) seconds
+Test Suite 'TokenBarTests.xctest' passed at 2026-08-07 16:12:25.500.
+	 Executed 14 tests, with 0 failures (0 unexpected) in 0.004 (0.005) seconds
+Test Suite 'All tests' passed at 2026-08-07 16:12:25.500.
+	 Executed 14 tests, with 0 failures (0 unexpected) in 0.004 (0.006) seconds
+◇ Test run started.
+↳ Testing Library Version: 2073
+↳ Target Platform: arm64e-apple-macos14.0
+✔ Test run with 0 tests in 0 suites passed after 0.001 seconds.

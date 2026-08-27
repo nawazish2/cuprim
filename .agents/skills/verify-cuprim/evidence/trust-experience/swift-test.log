@@ -1,0 +1,99 @@
+Building for debugging...
+[Using on-disk description]
+Build complete! (0.32 secs)
+Test Suite 'All tests' started at 2026-08-17 21:26:48.977.
+Test Suite 'CuprimTests.xctest' started at 2026-08-17 21:26:48.979.
+Test Suite 'AlertLedgerTests' started at 2026-08-17 21:26:48.979.
+Test Case '-[CuprimTests.AlertLedgerTests testDisabledProviderDoesNotCreateAlertFromPolicyAlone]' started.
+Test Case '-[CuprimTests.AlertLedgerTests testDisabledProviderDoesNotCreateAlertFromPolicyAlone]' passed (0.002 seconds).
+Test Case '-[CuprimTests.AlertLedgerTests testHorizonPreferenceMigratesOnce]' started.
+Test Case '-[CuprimTests.AlertLedgerTests testHorizonPreferenceMigratesOnce]' passed (0.000 seconds).
+Test Case '-[CuprimTests.AlertLedgerTests testLedgerCapsWindowCount]' started.
+Test Case '-[CuprimTests.AlertLedgerTests testLedgerCapsWindowCount]' passed (0.000 seconds).
+Test Case '-[CuprimTests.AlertLedgerTests testLedgerIsBoundedAndPrunesExpiredWindows]' started.
+Test Case '-[CuprimTests.AlertLedgerTests testLedgerIsBoundedAndPrunesExpiredWindows]' passed (0.000 seconds).
+Test Suite 'AlertLedgerTests' passed at 2026-08-17 21:26:48.982.
+	 Executed 4 tests, with 0 failures (0 unexpected) in 0.002 (0.003) seconds
+Test Suite 'ProviderMappingTests' started at 2026-08-17 21:26:48.982.
+Test Case '-[CuprimTests.ProviderMappingTests testClaudeLiveMapping]' started.
+Test Case '-[CuprimTests.ProviderMappingTests testClaudeLiveMapping]' passed (0.003 seconds).
+Test Case '-[CuprimTests.ProviderMappingTests testClaudeMalformedThrows]' started.
+Test Case '-[CuprimTests.ProviderMappingTests testClaudeMalformedThrows]' passed (0.000 seconds).
+Test Case '-[CuprimTests.ProviderMappingTests testCodexMapping]' started.
+Test Case '-[CuprimTests.ProviderMappingTests testCodexMapping]' passed (0.000 seconds).
+Test Case '-[CuprimTests.ProviderMappingTests testCursorMappingAndDisplayPercent]' started.
+Test Case '-[CuprimTests.ProviderMappingTests testCursorMappingAndDisplayPercent]' passed (0.001 seconds).
+Test Case '-[CuprimTests.ProviderMappingTests testGrokMapping]' started.
+Test Case '-[CuprimTests.ProviderMappingTests testGrokMapping]' passed (0.000 seconds).
+Test Case '-[CuprimTests.ProviderMappingTests testMalformedResponsesThrowDecode]' started.
+Test Case '-[CuprimTests.ProviderMappingTests testMalformedResponsesThrowDecode]' passed (0.000 seconds).
+Test Suite 'ProviderMappingTests' passed at 2026-08-17 21:26:48.987.
+	 Executed 6 tests, with 0 failures (0 unexpected) in 0.004 (0.005) seconds
+Test Suite 'ShippedLogicTests' started at 2026-08-17 21:26:48.987.
+Test Case '-[CuprimTests.ShippedLogicTests testAntigravityPlanNameFromUserStatus]' started.
+Test Case '-[CuprimTests.ShippedLogicTests testAntigravityPlanNameFromUserStatus]' passed (0.000 seconds).
+Test Case '-[CuprimTests.ShippedLogicTests testAntigravityQuotaSummaryMapping]' started.
+Test Case '-[CuprimTests.ShippedLogicTests testAntigravityQuotaSummaryMapping]' passed (0.001 seconds).
+Test Case '-[CuprimTests.ShippedLogicTests testClamp01Bounds]' started.
+Test Case '-[CuprimTests.ShippedLogicTests testClamp01Bounds]' passed (0.000 seconds).
+Test Case '-[CuprimTests.ShippedLogicTests testCodexWindowClassification]' started.
+Test Case '-[CuprimTests.ShippedLogicTests testCodexWindowClassification]' passed (0.000 seconds).
+Test Case '-[CuprimTests.ShippedLogicTests testFractionFromRawPercentOrUnit]' started.
+Test Case '-[CuprimTests.ShippedLogicTests testFractionFromRawPercentOrUnit]' passed (0.000 seconds).
+Test Case '-[CuprimTests.ShippedLogicTests testFractionFromWholePercentBoundary]' started.
+Test Case '-[CuprimTests.ShippedLogicTests testFractionFromWholePercentBoundary]' passed (0.000 seconds).
+Test Case '-[CuprimTests.ShippedLogicTests testGenericErrorMapsToUnavailable]' started.
+Test Case '-[CuprimTests.ShippedLogicTests testGenericErrorMapsToUnavailable]' passed (0.000 seconds).
+Test Case '-[CuprimTests.ShippedLogicTests testHTTPErrorMapsToUnavailable]' started.
+Test Case '-[CuprimTests.ShippedLogicTests testHTTPErrorMapsToUnavailable]' passed (0.000 seconds).
+Test Case '-[CuprimTests.ShippedLogicTests testLowQuotaAlertEmitsMostUrgentOnly]' started.
+Test Case '-[CuprimTests.ShippedLogicTests testLowQuotaAlertEmitsMostUrgentOnly]' passed (0.000 seconds).
+Test Case '-[CuprimTests.ShippedLogicTests testMenuBarSeverityFromUsage]' started.
+Test Case '-[CuprimTests.ShippedLogicTests testMenuBarSeverityFromUsage]' passed (0.000 seconds).
+Test Case '-[CuprimTests.ShippedLogicTests testMenuBarTooltipDoesNotContradictRemaining]' started.
+Test Case '-[CuprimTests.ShippedLogicTests testMenuBarTooltipDoesNotContradictRemaining]' passed (0.000 seconds).
+Test Case '-[CuprimTests.ShippedLogicTests testOfflineErrorMapsToOffline]' started.
+Test Case '-[CuprimTests.ShippedLogicTests testOfflineErrorMapsToOffline]' passed (0.000 seconds).
+Test Case '-[CuprimTests.ShippedLogicTests testRateLimitedAndMalformed]' started.
+Test Case '-[CuprimTests.ShippedLogicTests testRateLimitedAndMalformed]' passed (0.000 seconds).
+Test Case '-[CuprimTests.ShippedLogicTests testRefreshMergeKeepsLastGoodOnTransientFailure]' started.
+Test Case '-[CuprimTests.ShippedLogicTests testRefreshMergeKeepsLastGoodOnTransientFailure]' passed (0.000 seconds).
+Test Case '-[CuprimTests.ShippedLogicTests testRefreshMergeReplacesOnSignedOut]' started.
+Test Case '-[CuprimTests.ShippedLogicTests testRefreshMergeReplacesOnSignedOut]' passed (0.000 seconds).
+Test Case '-[CuprimTests.ShippedLogicTests testRemainingAndUsedLabels]' started.
+Test Case '-[CuprimTests.ShippedLogicTests testRemainingAndUsedLabels]' passed (0.000 seconds).
+Test Case '-[CuprimTests.ShippedLogicTests testRemainingAndUsedPercent]' started.
+Test Case '-[CuprimTests.ShippedLogicTests testRemainingAndUsedPercent]' passed (0.000 seconds).
+Test Case '-[CuprimTests.ShippedLogicTests testResetLabelFarFallsBackToRelativeWhenAbsoluteDisabled]' started.
+Test Case '-[CuprimTests.ShippedLogicTests testResetLabelFarFallsBackToRelativeWhenAbsoluteDisabled]' passed (0.000 seconds).
+Test Case '-[CuprimTests.ShippedLogicTests testResetLabelFarIsAbsoluteWhenEnabled]' started.
+Test Case '-[CuprimTests.ShippedLogicTests testResetLabelFarIsAbsoluteWhenEnabled]' passed (0.001 seconds).
+Test Case '-[CuprimTests.ShippedLogicTests testResetLabelNearbyIsRelativeOnly]' started.
+Test Case '-[CuprimTests.ShippedLogicTests testResetLabelNearbyIsRelativeOnly]' passed (0.000 seconds).
+Test Case '-[CuprimTests.ShippedLogicTests testResetLabelPastIsSoon]' started.
+Test Case '-[CuprimTests.ShippedLogicTests testResetLabelPastIsSoon]' passed (0.000 seconds).
+Test Case '-[CuprimTests.ShippedLogicTests testSessionExpiredDistinctFromSignedOut]' started.
+Test Case '-[CuprimTests.ShippedLogicTests testSessionExpiredDistinctFromSignedOut]' passed (0.000 seconds).
+Test Case '-[CuprimTests.ShippedLogicTests testSignedOutMapsToFailedKind]' started.
+Test Case '-[CuprimTests.ShippedLogicTests testSignedOutMapsToFailedKind]' passed (0.000 seconds).
+Test Case '-[CuprimTests.ShippedLogicTests testStalePolicyAgreesWithRefreshInterval]' started.
+Test Case '-[CuprimTests.ShippedLogicTests testStalePolicyAgreesWithRefreshInterval]' passed (0.000 seconds).
+Test Suite 'ShippedLogicTests' passed at 2026-08-17 21:26:48.992.
+	 Executed 24 tests, with 0 failures (0 unexpected) in 0.004 (0.005) seconds
+Test Suite 'SnapshotCacheTests' started at 2026-08-17 21:26:48.992.
+Test Case '-[CuprimTests.SnapshotCacheTests testPersistsOnlyLastGoodAndRestrictivePermissions]' started.
+Test Case '-[CuprimTests.SnapshotCacheTests testPersistsOnlyLastGoodAndRestrictivePermissions]' passed (0.003 seconds).
+Test Case '-[CuprimTests.SnapshotCacheTests testRefreshGateCoalescesConcurrentWork]' started.
+Test Case '-[CuprimTests.SnapshotCacheTests testRefreshGateCoalescesConcurrentWork]' passed (0.083 seconds).
+Test Case '-[CuprimTests.SnapshotCacheTests testTimeoutThrowsTimedOut]' started.
+Test Case '-[CuprimTests.SnapshotCacheTests testTimeoutThrowsTimedOut]' passed (0.055 seconds).
+Test Suite 'SnapshotCacheTests' passed at 2026-08-17 21:26:49.133.
+	 Executed 3 tests, with 0 failures (0 unexpected) in 0.140 (0.141) seconds
+Test Suite 'CuprimTests.xctest' passed at 2026-08-17 21:26:49.133.
+	 Executed 37 tests, with 0 failures (0 unexpected) in 0.151 (0.154) seconds
+Test Suite 'All tests' passed at 2026-08-17 21:26:49.133.
+	 Executed 37 tests, with 0 failures (0 unexpected) in 0.151 (0.156) seconds
+◇ Test run started.
+↳ Testing Library Version: 2073
+↳ Target Platform: arm64e-apple-macos14.0
+✔ Test run with 0 tests in 0 suites passed after 0.001 seconds.

@@ -1,0 +1,25 @@
+uname: arm64
+sw_vers: 27.0
+Apple Swift version 6.4 (swiftlang-6.4.0.25.4 clang-2100.3.25.1)
+--- plist ---
+0.1.6
+7
+com.nawazish.cuprim
+true
+https://github.com/nawazish2/cuprim/releases/latest/download/appcast.xml
+--- sparkle ---
+present
+--- codesign ---
+Executable=/Users/nawazish/Developer/tokenbar/dist/Cuprim.app/Contents/MacOS/Cuprim
+Identifier=com.nawazish.cuprim
+Format=app bundle with Mach-O thin (arm64)
+CodeDirectory v=20400 size=8204 flags=0x2(adhoc) hashes=250+3 location=embedded
+Signature=adhoc
+Info.plist entries=21
+TeamIdentifier=not set
+Sealed Resources version=2 rules=13 files=24
+Internal requirements count=0 size=12
+--- rpath ---
+         path @executable_path/../Frameworks (offset 12)
+--- pgrep ---
+30503 /Users/nawazish/Developer/tokenbar/dist/Cuprim.app/Contents/MacOS/Cuprim

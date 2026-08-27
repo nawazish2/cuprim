@@ -1,0 +1,35 @@
+Building for debugging...
+[Planning deferred tasks]
+[30 / 54]
+[31 / 55] TokenBarCore
+[41 / 95]
+[46 / 95]
+[50 / 95]
+[54 / 95]
+[57 / 95]
+[62 / 95]
+[63 / 95]
+[64 / 95]
+[65 / 95]
+[71 / 95] TokenBarCore
+[81 / 97] TokenBar-product
+[90 / 153]
+[94 / 153]
+[101 / 153]
+[106 / 153]
+[109 / 153]
+[111 / 153]
+[113 / 153] TokenBarCore
+[117 / 153]
+[129 / 153] TokenBar-product
+[130 / 153] TokenBar
+[133 / 153] TokenBar
+[140 / 153] TokenBar-product
+[141 / 153] TokenBar-product
+[142 / 153] TokenBar-product
+[146 / 153] TokenBar
+[147 / 153] AllExcludingTests
+[147 / 153] TokenBar-product
+[149 / 153] TokenBar
+[151 / 153] TokenBar-product
+Build complete! (10.06 secs)
