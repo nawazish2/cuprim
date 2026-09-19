@@ -7,7 +7,7 @@ Free macOS menu-bar app that shows **Claude**, **Codex**, **Cursor**, and **Grok
 
 **Website:** [cuprim.knawazish153.workers.dev](https://cuprim.knawazish153.workers.dev) · **Download:** [Releases](https://github.com/nawazish2/cuprim/releases/latest)
 
-More by me: [nawazish.site](https://nawazish.site)
+More by me: [nawazishkhan.in](https://nawazishkhan.in)
 
 ## Install
 
