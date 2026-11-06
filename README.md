@@ -7,6 +7,8 @@ Free macOS menu-bar app that shows **Claude**, **Codex**, **Cursor**, and **Grok
 
 **Website:** [cuprim.knawazish153.workers.dev](https://cuprim.knawazish153.workers.dev) · **Download:** [Releases](https://github.com/nawazish2/cuprim/releases/latest)
 
+![Cuprim website](docs/screenshot.jpg)
+
 More by me: [nawazishkhan.in](https://nawazishkhan.in)
 
 ## Install
@@ -41,6 +43,15 @@ Ad-hoc signing still needs a Gatekeeper workaround on first open. Developer ID n
 ## Privacy
 
 Credentials stay on your machine. Cuprim only talks to each provider’s own usage API. Nothing is sent to us — there is no backend.
+
+## Build from source
+
+Swift package (SwiftUI + AppKit, Sparkle for updates). Needs an Apple Silicon Mac with Xcode 26.
+
+```bash
+swift test                    # unit tests (also run in CI)
+./script/build_and_run.sh     # build a debug .app and launch it
+```
 
 ## License
 
