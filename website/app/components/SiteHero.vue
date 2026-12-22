@@ -1,5 +1,5 @@
 <template>
-  <header class="hero relative overflow-x-clip pb-10 pt-[88px] sm:pb-14 sm:pt-[108px]">
+  <header class="hero relative overflow-x-clip pb-8 pt-8 sm:pb-12 sm:pt-12">
     <div
       class="pointer-events-none absolute inset-x-0 top-0 z-0 h-[420px]"
       aria-hidden="true"
@@ -12,13 +12,13 @@
     <div class="wrap relative z-[1]">
       <div class="hero-grid">
         <div class="hero-copy reveal">
-          <CupLogo :size="56" class="mb-5 rounded-[14px] shadow-[0_14px_40px_-22px_rgba(24,27,23,0.5)]" />
+          <CupLogo :size="44" class="mb-4 rounded-[11px] shadow-[0_10px_28px_-18px_rgba(24,27,23,0.45)]" />
           <h1 class="hero-title">
             Know which AI tool<br />
             runs out next
           </h1>
           <p class="hero-lead">
-            Claude, Codex, Cursor, and Grok — live in the Mac menu bar. Local only. No telemetry.
+            Antigravity, Claude, Codex, Cursor, and Grok — live in the Mac menu bar. Local only. No telemetry.
           </p>
           <div class="hero-actions">
             <a :href="SITE.releasesLatest" class="btn btn-lg" target="_blank" rel="noopener noreferrer">
@@ -47,32 +47,32 @@ import { SITE } from "~/utils/site"
 <style scoped>
 .hero-grid {
   display: grid;
-  gap: 28px;
+  gap: 20px;
   align-items: center;
 }
 
 .hero-title {
-  margin: 0 0 14px;
+  margin: 0 0 10px;
   max-width: 16ch;
-  font-size: clamp(2.15rem, 5vw, 3.6rem);
+  font-size: clamp(2rem, 4.4vw, 3.05rem);
   font-weight: 600;
   letter-spacing: -0.035em;
   line-height: 1.04;
 }
 
 .hero-lead {
-  margin: 0 0 22px;
+  margin: 0 0 18px;
   max-width: 38ch;
-  font-size: clamp(1.02rem, 1.8vw, 1.18rem);
-  line-height: 1.4;
+  font-size: clamp(0.96rem, 1.5vw, 1.05rem);
+  line-height: 1.45;
   color: var(--muted);
 }
 
 .hero-actions {
   display: flex;
   flex-wrap: wrap;
-  gap: 10px;
-  margin-bottom: 12px;
+  gap: 8px;
+  margin-bottom: 10px;
 }
 
 .hero-meta {

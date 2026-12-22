@@ -11,7 +11,7 @@
       <ol class="statement-list reveal d2" aria-label="Where credentials go">
         <li class="statement-row">
           <div class="statement-title">On this Mac</div>
-          <div class="statement-body">Claude, Codex, Cursor, and Grok keep their own sign-in.</div>
+          <div class="statement-body">Antigravity, Claude, Codex, Cursor, and Grok keep their own sign-in.</div>
         </li>
         <li class="statement-row">
           <div class="statement-title">Cuprim</div>
