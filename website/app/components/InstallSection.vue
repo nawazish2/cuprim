@@ -6,7 +6,7 @@
       <p class="section-lead section-lead--left mt-3">
         Current builds are ad-hoc signed. Sparkle verifies later updates. Developer ID notarization is optional.
       </p>
-      <ol class="steps mt-10">
+      <ol class="steps mt-6">
         <li>Download Cuprim from GitHub Releases and drag it into Applications.</li>
         <li>
           If macOS blocks the first open, Control-click the app and choose

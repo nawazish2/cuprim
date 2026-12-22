@@ -28,8 +28,8 @@
   --accent: #0073eb;
   --accent-deep: #0066d1;
   --accent-soft: #e8f4ff;
-  --maxw: 1080px;
-  --radius: 14px;
+  --maxw: 960px;
+  --radius: 12px;
   --font-display: -apple-system, BlinkMacSystemFont, "SF Pro Text", "SF Pro Display", system-ui, sans-serif;
   --font-mono: "Geist Mono", ui-monospace, monospace;
 }
@@ -185,32 +185,25 @@
 
   .section {
     border-top: 1px solid var(--line-soft);
-    text-align: center;
-    padding-top: 64px;
-    padding-bottom: 64px;
+    text-align: left;
+    padding-top: 40px;
+    padding-bottom: 40px;
   }
 
   @media (min-width: 640px) {
     .section {
-      padding-top: 88px;
-      padding-bottom: 88px;
-    }
-  }
-
-  @media (min-width: 1024px) {
-    .section {
-      padding-top: 104px;
-      padding-bottom: 104px;
+      padding-top: 52px;
+      padding-bottom: 52px;
     }
   }
 
   .section--compact-top {
-    padding-top: 56px;
+    padding-top: 40px;
   }
 
   @media (min-width: 640px) {
     .section--compact-top {
-      padding-top: 72px;
+      padding-top: 52px;
     }
   }
 
@@ -220,34 +213,29 @@
     letter-spacing: -0.01em;
     color: var(--muted);
     text-transform: none;
-    margin-bottom: 12px;
-    font-size: 0.95rem;
+    margin-bottom: 8px;
+    font-size: 0.84rem;
     font-weight: 500;
   }
 
   .section-title {
     letter-spacing: -0.028em;
-    max-width: 18ch;
-    margin: 0 auto 10px;
-    font-size: clamp(1.85rem, 3.8vw, 2.65rem);
+    max-width: 22ch;
+    margin: 0 0 8px;
+    font-size: clamp(1.55rem, 3vw, 2.1rem);
     font-weight: 600;
-    line-height: 1.06;
+    line-height: 1.08;
   }
 
   .section-lead {
-    margin: 0 auto;
-    max-width: 42ch;
-    font-size: 1.05rem;
+    margin: 0;
+    max-width: 48ch;
+    font-size: 0.96rem;
     font-weight: 400;
-    line-height: 1.45;
+    line-height: 1.48;
     color: var(--muted);
   }
 
-  /* Pair with .section--product (text-align: left on the section) so a
-     heading/lead don't stay centered as a box — via margin: 0 auto — while
-     the body content below them (a statement list, steps, an image) is
-     naturally left-aligned. Without this override the two halves of a
-     section visibly disagree on alignment. */
   .section--product {
     text-align: left;
   }
@@ -260,25 +248,19 @@
 
   /* Sparse statement rows */
   .statement-list {
-    margin: 32px auto 0;
+    margin: 24px 0 0;
     max-width: 640px;
     text-align: left;
   }
 
-  @media (min-width: 640px) {
-    .statement-list {
-      margin-top: 48px;
-    }
-  }
-
   .statement-row {
-    padding: 20px 0;
+    padding: 14px 0;
     border-bottom: 1px solid var(--line-soft);
   }
 
   @media (min-width: 640px) {
     .statement-row {
-      padding: 28px 0;
+      padding: 16px 0;
     }
   }
 
@@ -287,18 +269,18 @@
   }
 
   .statement-title {
-    font-size: 1.2rem;
+    font-size: 1.02rem;
     font-weight: 600;
-    letter-spacing: -0.022em;
-    margin-bottom: 6px;
+    letter-spacing: -0.018em;
+    margin-bottom: 2px;
   }
 
   .statement-body {
-    font-size: 1.02rem;
+    font-size: 0.93rem;
     line-height: 1.45;
     color: var(--muted);
     font-weight: 400;
-    max-width: 48ch;
+    max-width: 52ch;
   }
 
   .reveal {

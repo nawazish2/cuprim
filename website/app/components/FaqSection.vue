@@ -1,12 +1,13 @@
 <template>
   <section id="faq" class="section section--compact-top">
     <div class="wrap reveal">
+      <div class="section-eyebrow">FAQ</div>
       <h2 class="section-title !max-w-none">Questions</h2>
-      <p class="section-lead mt-3">
+      <p class="section-lead mt-2">
         Straight answers. No marketing stack.
       </p>
 
-      <div class="faq-list mx-auto mt-12 max-w-[640px] text-left">
+      <div class="faq-list mt-6 max-w-[640px] text-left">
         <div
           v-for="(item, i) in faqs"
           :key="item.q"
@@ -14,7 +15,7 @@
         >
           <button
             type="button"
-            class="flex w-full items-center justify-between gap-3 py-5 text-left text-[1.05rem] font-semibold leading-snug tracking-[-0.02em]"
+            class="flex w-full items-center justify-between gap-3 py-3.5 text-left text-[0.98rem] font-semibold leading-snug tracking-[-0.018em]"
             :id="`faq-button-${i}`"
             :aria-expanded="open === i"
             :aria-controls="`faq-panel-${i}`"
@@ -63,7 +64,7 @@ const faqs = [
   },
   {
     q: "Which AI providers are supported?",
-    a: "Claude, Codex, Cursor, and Grok — using sessions already signed in on your Mac.",
+    a: "Antigravity, Claude, Codex, Cursor, and Grok — using sessions already signed in on your Mac.",
   },
   {
     q: "Does Cuprim read my conversations?",
