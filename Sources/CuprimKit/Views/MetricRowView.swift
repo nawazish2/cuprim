@@ -1,159 +1,184 @@
 import CuprimCore
 import SwiftUI
 
-/// Metric row: label, used/remaining button, compact meter.
-struct MetricRowView: View {
-    let metric: Metric
-    var showUsedPercent: Bool = true
-    var absoluteResets: Bool = false
-    var showReset: Bool = false
-    /// Recent readings, oldest first. Empty renders nothing.
-    var samples: [Double?] = []
+struct ResetLabel: View {
+    let date: Date
+    let absolute: Bool
 
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    var body: some View {
+        TimelineView(.periodic(from: .now, by: 30)) { context in
+            Text(QuotaFormatting.resetLabel(for: date, absolute: absolute, relativeTo: context.date))
+        }
+    }
+}
+
+struct QuotaMeter: View {
+    let reading: DashboardReading
     @Environment(\.colorSchemeContrast) private var contrast
-    @Environment(\.self) private var environment
-    @State private var showRemaining = false
-    @State private var animatedUsed: CGFloat = 0
 
-    private var meterHeight: CGFloat {
-        GlassChrome.meterHeight
+    var body: some View {
+        if let fraction = reading.fraction {
+            Capsule()
+                .fill(contrast == .increased ? AnyShapeStyle(Surface.meterTrackIncreasedContrast) : AnyShapeStyle(Surface.meterTrack))
+                .overlay(alignment: .leading) {
+                    GeometryReader { geometry in
+                        Capsule().fill(reading.tint).frame(width: geometry.size.width * fraction)
+                    }
+                }
+                .frame(height: 5)
+                .accessibilityHidden(true)
+        }
+    }
+}
+
+struct ProviderRow: View {
+    let id: ProviderID
+    let presentation: ProviderPresentation
+    let showUsed: Bool
+    let absolute: Bool
+    let open: () -> Void
+
+    @State private var hovered = false
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+    private var accessibleSummary: String {
+        guard let metric = presentation.snapshot?.primaryMetric else { return status ?? "" }
+        let reading = DashboardReading(metric: metric, showUsed: showUsed)
+        let reset = QuotaFormatting.resetLabel(for: metric.resetsAt, absolute: absolute)
+        return [metric.displayLabel, reading.spokenValue, status ?? reset].filter { !$0.isEmpty }.joined(separator: ", ")
     }
 
-    private var isTotal: Bool {
-        metric.kind == .total
-    }
-
-    private var targetUsed: CGFloat {
-        guard let f = metric.usedFraction else { return 0 }
-        return CGFloat(Utilization.clamp01(f))
-    }
-
-    private var isHighUsage: Bool {
-        guard let used = metric.usedFraction else { return false }
-        return Utilization.clamp01(used) >= 0.80
+    private var status: String? {
+        switch presentation {
+        case .loading: "Checking…"
+        case .signedOut(let kind): kind == .sessionExpired ? "Session expired" : "Sign in"
+        case .failed(let kind, nil): kind.userMessage
+        case .stale, .failed: "Last saved"
+        case .ready(let snapshot): snapshot.metrics.isEmpty ? "Limits unavailable" : nil
+        }
     }
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 3) {
-            HStack(alignment: .firstTextBaseline, spacing: 6) {
-                HStack(spacing: 4) {
-                    Text(metric.displayLabel)
-                        .font(isTotal ? .caption.weight(.semibold) : Typo.footnote)
-                        .foregroundStyle(.secondary)
-                        .lineLimit(1)
-                    if isHighUsage {
-                        // A small dot, not the card-level triangle — this
-                        // flags one metric row, not the whole provider.
-                        Circle()
-                            .fill(QuotaFormatting.meterColor(usedFraction: metric.usedFraction, in: environment))
-                            .frame(width: 5, height: 5)
-                            .accessibilityHidden(true)
+        Button(action: open) {
+            HStack(spacing: 8) {
+                ProviderIconView(id: id, size: 23, foreground: id == .claude ? .orange : .primary)
+                VStack(alignment: .leading, spacing: 5) {
+                    let metric = presentation.snapshot?.primaryMetric
+                    HStack {
+                        Text(id.displayName).font(.system(size: 13, weight: .semibold))
+                        Spacer()
+                        if let metric {
+                            let reading = DashboardReading(metric: metric, showUsed: showUsed)
+                            Text(reading.value)
+                                .font(.system(size: 14, weight: .semibold).monospacedDigit())
+                        }
+                    }
+                    if let metric {
+                        QuotaMeter(reading: DashboardReading(metric: metric, showUsed: showUsed))
+                    }
+                    HStack(spacing: 4) {
+                        if let metric { Text(metric.displayLabel) }
+                        Spacer(minLength: 0)
+                        if let status {
+                            Text(status)
+                        } else if let date = metric?.resetsAt {
+                            ResetLabel(date: date, absolute: absolute)
+                        }
+                    }
+                    .font(.system(size: 11))
+                    .foregroundStyle(Color.primary.opacity(0.76))
+                    .lineLimit(2)
+                }
+                Image(systemName: "chevron.forward")
+                    .font(.system(size: 10, weight: .semibold))
+                    .foregroundStyle(hovered ? .primary : .secondary)
+                    .animation(reduceMotion ? nil : .easeOut(duration: 0.1), value: hovered)
+                    .accessibilityHidden(true)
+            }
+            .frame(minHeight: GlassChrome.rowHeight)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(ProviderRowStyle())
+        .modifier(DashboardFocus(action: open))
+        .onHover { hovered = $0 }
+        .accessibilityLabel(id.displayName)
+        .accessibilityValue(accessibleSummary)
+        .accessibilityHint("Show provider details")
+    }
+}
+
+private struct ProviderRowStyle: ButtonStyle {
+    func makeBody(configuration: Configuration) -> some View {
+        configuration.label
+            .opacity(configuration.isPressed ? 0.82 : 1)
+    }
+}
+
+struct MetricRowView: View {
+    let reading: DashboardReading
+    let absolute: Bool
+
+    var body: some View {
+        VStack(spacing: 4) {
+            Divider()
+            HStack(spacing: 6) {
+                Text(reading.metric.displayLabel).font(.system(size: 12, weight: .medium))
+                Spacer(minLength: 0)
+                if let date = reading.metric.resetsAt {
+                    ResetLabel(date: date, absolute: absolute)
+                        .multilineTextAlignment(.trailing)
+                        .font(.system(size: 11))
+                        .foregroundStyle(Color.primary.opacity(0.76))
+                }
+                Text(reading.value).font(.system(size: 13, weight: .semibold).monospacedDigit())
+            }
+            QuotaMeter(reading: reading)
+        }
+        .padding(.vertical, 2)
+        .accessibilityRepresentation {
+            Text([reading.metric.displayLabel, reading.spokenValue,
+                  QuotaFormatting.resetLabel(for: reading.metric.resetsAt, absolute: absolute)]
+                .filter { !$0.isEmpty }.joined(separator: ", "))
+        }
+    }
+}
+
+struct PrimaryMetricView: View {
+    let reading: DashboardReading
+    let absolute: Bool
+    @Environment(\.colorSchemeContrast) private var contrast
+
+    var body: some View {
+        VStack(spacing: 6) {
+            Text(reading.metric.displayLabel).font(.system(size: 13, weight: .medium))
+            if let fraction = reading.fraction {
+                ZStack {
+                    Circle().stroke(contrast == .increased ? AnyShapeStyle(Surface.meterTrackIncreasedContrast) : AnyShapeStyle(Surface.meterTrack), lineWidth: 8)
+                    Circle()
+                        .trim(from: 0, to: fraction)
+                        .stroke(reading.tint, style: StrokeStyle(lineWidth: 8, lineCap: .round))
+                        .rotationEffect(.degrees(-90))
+                    VStack(spacing: 0) {
+                        Text(reading.value).font(.system(size: 31, weight: .semibold).monospacedDigit())
+                        Text(reading.caption).foregroundStyle(Color.primary.opacity(0.76))
                     }
                 }
-
-                Spacer(minLength: 4)
-
-                Button {
-                    guard metric.usedFraction != nil else { return }
-                    withAnimation(reduceMotion ? nil : .snappy(duration: 0.12)) {
-                        showRemaining.toggle()
-                    }
-                } label: {
-                    Text(primaryPercentText)
-                        .font(Typo.metricValue)
-                        .foregroundStyle(QuotaFormatting.meterColor(usedFraction: metric.usedFraction, in: environment))
-                        .contentTransition(.numericText())
-                }
-                .buttonStyle(.plain)
-                .disabled(metric.usedFraction == nil)
-                .help(metric.usedFraction == nil ? "" : "Toggle used / remaining")
-                .accessibilityLabel(voiceOverValue)
-                .accessibilityHint("Shows used or remaining percent")
+                .frame(width: 114, height: 114)
+                .padding(4)
             }
-
-            meter
-
-            SparklineView(
-                values: samples,
-                tint: QuotaFormatting.meterColor(usedFraction: metric.usedFraction, in: environment)
-            )
-
-            if showReset, let reset = resetText {
-                Text(reset)
-                    .font(Typo.caption)
-                    .foregroundStyle(.tertiary)
-                    .frame(maxWidth: .infinity, alignment: .trailing)
-            }
-        }
-        .onAppear {
-            showRemaining = !showUsedPercent
-            animateFill(to: targetUsed, immediate: reduceMotion)
-        }
-        .onChange(of: showUsedPercent) { _, used in
-            showRemaining = !used
-        }
-        .onChange(of: targetUsed) { _, newValue in
-            animateFill(to: newValue, immediate: reduceMotion)
-        }
-    }
-
-    private func animateFill(to value: CGFloat, immediate: Bool) {
-        if immediate {
-            animatedUsed = value
-        } else {
-            withAnimation(.spring(response: 0.45, dampingFraction: 0.88)) {
-                animatedUsed = value
-            }
-        }
-    }
-
-    private var primaryPercentText: String {
-        if metric.usedFraction == nil {
-            return metric.detail ?? "—"
-        }
-        if showRemaining {
-            return QuotaFormatting.remainingLabel(usedFraction: metric.usedFraction)
-        }
-        return QuotaFormatting.usedPercentLabel(usedFraction: metric.usedFraction)
-    }
-
-    private var voiceOverValue: String {
-        let label = metric.displayLabel
-        if metric.usedFraction == nil {
-            return "\(label) unavailable"
-        }
-        if showRemaining {
-            return "\(label) \(QuotaFormatting.remainingLabel(usedFraction: metric.usedFraction)) remaining. Currently showing remaining."
-        }
-        return "\(label) \(QuotaFormatting.usedPercentLabel(usedFraction: metric.usedFraction)) used. Currently showing used."
-    }
-
-    private var resetText: String? {
-        guard metric.resetsAt != nil else { return nil }
-        return QuotaFormatting.resetLabel(for: metric.resetsAt, absolute: absoluteResets)
-    }
-
-    private var meter: some View {
-        GeometryReader { geo in
-            let used = animatedUsed
-            let w = geo.size.width * used
-            let color = QuotaFormatting.meterColor(usedFraction: metric.usedFraction, in: environment)
-
-            ZStack(alignment: .leading) {
-                Capsule()
-                    .fill(contrast == .increased ? AnyShapeStyle(Surface.meterTrackIncreasedContrast) : AnyShapeStyle(Surface.meterTrack))
-                    .frame(height: meterHeight)
-
-                if used > 0.001 {
-                    Capsule()
-                        .fill(color.opacity(0.94))
-                        .frame(width: max(w, meterHeight * 0.45), height: meterHeight)
+            HStack(spacing: 5) {
+                let other = DashboardReading(metric: reading.metric, showUsed: !reading.showUsed)
+                Text(other.fraction == nil ? other.value : "\(other.value) \(other.caption)")
+                if let date = reading.metric.resetsAt {
+                    Text("·").accessibilityHidden(true)
+                    ResetLabel(date: date, absolute: absolute)
                 }
             }
-            .frame(width: geo.size.width, height: meterHeight, alignment: .leading)
+            .foregroundStyle(Color.primary.opacity(0.76))
         }
-        .frame(height: meterHeight)
-        .accessibilityHidden(true)
+        .font(.system(size: 11))
+        .frame(maxWidth: .infinity)
+        .padding(.vertical, 4)
+        .accessibilityElement(children: .combine)
     }
 }

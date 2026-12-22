@@ -19,6 +19,7 @@ public extension Metric {
     /// Standardized dashboard / menu-facing label from stable metric `id`.
     var displayLabel: String {
         let key = id.lowercased()
+        if key.hasPrefix("agy:") { return label }
         if key.hasPrefix("session") || key.contains("5h") || key.contains("5-hour") {
             return "Current window"
         }

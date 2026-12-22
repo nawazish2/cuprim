@@ -1,8 +1,9 @@
 import Foundation
 
 public enum ProviderID: String, CaseIterable, Identifiable, Codable, Sendable {
-    case claude
+    case antigravity
     case codex
+    case claude
     case cursor
     case grok
 
@@ -10,7 +11,8 @@ public enum ProviderID: String, CaseIterable, Identifiable, Codable, Sendable {
 
     public var displayName: String {
         switch self {
-        case .claude: "Claude"
+        case .antigravity: "Antigravity"
+        case .claude: "Claude Code"
         case .codex: "Codex"
         case .cursor: "Cursor"
         case .grok: "Grok"
@@ -19,6 +21,7 @@ public enum ProviderID: String, CaseIterable, Identifiable, Codable, Sendable {
 
     public var systemImage: String {
         switch self {
+        case .antigravity: "mountain.2"
         case .claude: "brain.head.profile"
         case .codex: "chevron.left.forwardslash.chevron.right"
         case .cursor: "cursorarrow.click.2"

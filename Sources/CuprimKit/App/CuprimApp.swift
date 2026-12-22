@@ -36,10 +36,6 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         // Apple Silicon + macOS 26 only (true Liquid Glass).
         guard PlatformRequirements.enforceOrQuit() else { return }
 
-        if let icon = AppIconImage.aboutImage() {
-            NSApp.applicationIconImage = icon
-        }
-
         _ = UpdaterManager.shared
         UpdaterManager.shared.start()
 

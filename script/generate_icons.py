@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Generate Cuprim app-icon layers + monochrome menu-bar gauge templates."""
+"""Generate flat design references, menu-bar templates and website favicons."""
 
 from __future__ import annotations
 
@@ -157,18 +157,10 @@ def main() -> None:
     bg, fg, composite = make_app_layers(1024)
     layers = ROOT / "Design/AppIcon/Layers"
     exports = ROOT / "Design/AppIcon/Exports"
-    assets = ROOT / "Sources/Cuprim/Resources/AppIcon/AppIcon.icon/Assets"
-    res = ROOT / "Sources/Cuprim/Resources/AppIcon"
 
     save_png(bg, layers / "Background.png")
     save_png(fg, layers / "Foreground.png")
     save_png(composite, exports / "Preview-Cup-Composite-1024.png")
-    save_png(bg, assets / "Background.png")
-    save_png(fg, assets / "Foreground.png")
-    save_png(composite, res / "AppIcon-1024.png")
-    save_png(composite, res / "AppIcon-About.png")
-    save_png(composite, exports / "Cuprim-Default-1024.png")
-    save_png(composite, exports / "Cuprim-Dark-1024.png")
     save_png(apply_squircle(composite), ROOT / "Design/AppIcon/Preview-Composite-1024.png")
 
     print("→ Menu bar gauge templates (native SF-style)")

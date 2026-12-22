@@ -189,3 +189,27 @@ final class ProviderMappingTests: XCTestCase {
         XCTAssertEqual(PlanNameFormatting.prettyPlan("FREE"), "Free")
     }
 }
+
+extension ProviderMappingTests {
+    func testAntigravityQuotaWindows() throws {
+        let data = Data("""
+        {"command":{"data":{"groups":[
+          {"name":"Gemini Models","buckets":[
+            {"id":"week","window":"weekly","remaining_fraction":0.8},
+            {"id":"short","window":"5h","remaining_fraction":0.25,"reset_time":"2026-12-22T10:00:00Z"}
+          ]},
+          {"name":"Claude and GPT models","buckets":[
+            {"id":"short","window":"5h","remaining_fraction":1}
+          ]}
+        ]}}}
+        """.utf8)
+        let snapshot = try AntigravityQuotaMapping.snapshot(from: data)
+        XCTAssertEqual(snapshot.id, .antigravity)
+        XCTAssertEqual(snapshot.metrics.map(\.displayLabel), ["Gemini 5h", "Gemini weekly", "Claude/GPT 5h"])
+        XCTAssertEqual(snapshot.metrics.map(\.usedPercent), [75, 20, 0])
+        XCTAssertEqual(Set(snapshot.metrics.map(\.id)).count, 3)
+        XCTAssertNotNil(snapshot.metrics.first?.resetsAt)
+        XCTAssertNil(snapshot.metrics.last?.resetsAt)
+        XCTAssertThrowsError(try AntigravityQuotaMapping.snapshot(from: Data("{}".utf8)))
+    }
+}

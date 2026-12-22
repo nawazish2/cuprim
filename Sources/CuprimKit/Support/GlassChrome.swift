@@ -1,83 +1,68 @@
-import CuprimCore
 import SwiftUI
 
-/// Panel geometry, kept at their current — deliberately off-grid in places —
-/// values. See `ae854e1`: `inset`/`cardPad`/`cardGap` etc. were hand-tuned
-/// and re-gridding them to `Spacing` would visibly change the panel.
 enum GlassChrome {
-    static let panelCorner: CGFloat = Radius.large
-    static let cardCorner: CGFloat = Radius.medium
+    static let panelCorner: CGFloat = 22
     static let panelWidth: CGFloat = 288
-    static let panelHeight: CGFloat = 380
-    static let outerPad: CGFloat = 0
-    static let inset: CGFloat = 10
-    static let cardPad: CGFloat = 10
-    static let cardGap: CGFloat = 6
-    static let scrollBottomPad: CGFloat = 10
-    static let meterHeight: CGFloat = 6
-    static let providerIconSize: CGFloat = 16
+    static let headerHeight: CGFloat = 46
+    static let segmentHeight: CGFloat = 28
+    static let rowHeight: CGFloat = 65
+    static let scrollPadding: CGFloat = 5
+    static let footerHeight: CGFloat = 40
+
+    static func panelHeight(rows: Int, expanded: Bool) -> CGFloat {
+        let chrome = headerHeight + segmentHeight + footerHeight + 2 * scrollPadding
+        if expanded { return 420 }
+        let count = rows == 0 ? 4 : min(rows, 4)
+        return chrome + CGFloat(count) * rowHeight
+    }
+    static let inset: CGFloat = 15
 }
 
-struct GlassPanelBackground: ViewModifier {
+/// A single native material for both windows. The system supplies its appearance.
+struct CuprimGlassBackground: View {
     @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
 
-    func body(content: Content) -> some View {
+    var body: some View {
         let shape = RoundedRectangle(cornerRadius: GlassChrome.panelCorner, style: .continuous)
-
-        GlassEffectContainer {
-            content
-                .background {
-                    if reduceTransparency {
-                        shape.fill(Color(nsColor: .windowBackgroundColor))
-                    }
-                }
-                .modifier(OptionalGlassEffect(enabled: !reduceTransparency, shape: shape))
-                .overlay {
-                    shape.strokeBorder(Color.primary.opacity(0.14), lineWidth: 0.5)
-                }
-                .clipShape(shape)
-        }
-    }
-}
-
-private struct OptionalGlassEffect<S: Shape>: ViewModifier {
-    let enabled: Bool
-    let shape: S
-
-    func body(content: Content) -> some View {
-        if enabled {
-            content.glassEffect(.regular, in: shape)
+        if reduceTransparency {
+            shape.fill(Color(nsColor: .windowBackgroundColor))
         } else {
-            content
+            Color.clear.glassEffect(.regular, in: shape)
         }
     }
 }
 
-struct GroupedCardBackground: ViewModifier {
-    @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
-    @Environment(\.colorSchemeContrast) private var contrast
+/// Keep the focus indicator inside the clipped panel and the scroll viewport.
+struct DashboardFocus: ViewModifier {
+    let action: () -> Void
+    @Environment(DashboardUIState.self) private var uiState
+    @FocusState private var focused: Bool
 
     func body(content: Content) -> some View {
-        let shape = RoundedRectangle(cornerRadius: GlassChrome.cardCorner, style: .continuous)
-        let fill: AnyShapeStyle = contrast == .increased
-            ? AnyShapeStyle(Surface.cardIncreasedContrast)
-            : AnyShapeStyle(Surface.card)
         content
-            .background {
-                shape.fill(reduceTransparency ? AnyShapeStyle(Color(nsColor: .controlBackgroundColor)) : fill)
+            .focusable()
+            .focused($focused)
+            .focusEffectDisabled()
+            .onKeyPress(keys: [.space, .return]) { _ in
+                guard uiState.showsKeyboardFocus else { return .ignored }
+                action()
+                return .handled
             }
             .overlay {
-                shape.strokeBorder(Surface.cardStroke, lineWidth: contrast == .increased ? 1 : 0.5)
+                if focused && uiState.showsKeyboardFocus {
+                    RoundedRectangle(cornerRadius: 9)
+                        .strokeBorder(Color(nsColor: .keyboardFocusIndicatorColor), lineWidth: 2)
+                        .padding(.horizontal, -4)
+                        .allowsHitTesting(false)
+                        .accessibilityHidden(true)
+                }
             }
     }
 }
 
 extension View {
     func cuprimGlassPanel() -> some View {
-        modifier(GlassPanelBackground())
-    }
-
-    func cuprimGroupedCard() -> some View {
-        modifier(GroupedCardBackground())
+        background { CuprimGlassBackground() }
+            .clipShape(RoundedRectangle(cornerRadius: GlassChrome.panelCorner, style: .continuous))
     }
 }
