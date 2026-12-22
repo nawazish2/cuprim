@@ -34,6 +34,7 @@ final class UsageStore {
 
     init(
         providers: [any ProviderRuntime] = [
+            AntigravityProvider(),
             ClaudeProvider(),
             CodexProvider(),
             CursorProvider(),

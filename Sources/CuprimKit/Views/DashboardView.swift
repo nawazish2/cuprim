@@ -9,155 +9,158 @@ struct DashboardView: View {
     @Bindable var uiState: DashboardUIState
     var onOpenSettings: () -> Void
     var onQuit: () -> Void
+    var onHeightChange: (CGFloat) -> Void
+
+    var panelHeight: CGFloat {
+        GlassChrome.panelHeight(
+            rows: usage.visibleProviderIDs.count,
+            expanded: uiState.selectedTab != .overview || usage.isOffline || preferences.showsFirstLaunchSetup
+        )
+    }
 
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var copiedCommand: String?
 
-    private let panelWidth = GlassChrome.panelWidth
-    private let panelHeight = GlassChrome.panelHeight
-
-    private var tabProviders: [ProviderID] {
-        preferences.orderedProviders.filter { preferences.isEnabled($0) }
-    }
-
-    private var filteredIDs: [ProviderID] {
-        switch uiState.selectedTab {
-        case .overview:
-            return usage.visibleProviderIDs
-        case let .provider(id):
-            return preferences.isEnabled(id) ? [id] : []
-        }
-    }
-
     var body: some View {
         VStack(spacing: 0) {
-            header
+            header.frame(height: GlassChrome.headerHeight)
                 .padding(.horizontal, GlassChrome.inset)
-                .padding(.top, 8)
-                .padding(.bottom, 6)
-
-            if !tabProviders.isEmpty {
-                ProviderTabBar(
-                    selection: $uiState.selectedTab,
-                    available: tabProviders
-                )
+            QuotaModePicker(showUsed: $preferences.showUsedPercent)
+                .frame(maxWidth: .infinity)
+                .frame(height: GlassChrome.segmentHeight)
                 .padding(.horizontal, GlassChrome.inset)
-                .padding(.bottom, 6)
-            }
 
-            ScrollView(.vertical, showsIndicators: false) {
-                LazyVStack(spacing: GlassChrome.cardGap) {
-                    if usage.isOffline {
-                        offlineBanner
-                    }
-
-                    if preferences.showsFirstLaunchSetup, uiState.selectedTab == .overview {
-                        firstLaunchIntro
-                    }
-
-                    if filteredIDs.isEmpty {
-                        emptyState
-                    } else {
-                        ForEach(filteredIDs, id: \.self) { id in
-                            ProviderCardView(
+            ScrollView {
+                VStack(spacing: 0) {
+                    if usage.isOffline { offlineBanner }
+                    switch uiState.selectedTab {
+                    case .overview:
+                        if preferences.showsFirstLaunchSetup { firstLaunchIntro }
+                        if usage.visibleProviderIDs.isEmpty { emptyState }
+                        ForEach(usage.visibleProviderIDs) { id in
+                            ProviderRow(
                                 id: id,
                                 presentation: usage.presentation(for: id),
-                                snapshot: usage.snapshots[id],
-                                showUsedPercent: preferences.showUsedPercent,
-                                absoluteResets: preferences.absoluteResetTimes,
-                                copiedCommand: copiedCommand,
-                                onCopy: copy(_:),
-                                onRefresh: { Task { await usage.refresh() } },
-                                samples: { usage.recentSamples(for: id, metricID: $0) },
-                                projection: { usage.burnProjection(for: id, metricID: $0) }
-                            )
-                            .id(id)
+                                showUsed: preferences.showUsedPercent,
+                                absolute: preferences.absoluteResetTimes
+                            ) {
+                                uiState.selectedTab = .provider(id)
+                            }
                         }
+                    case let .provider(id):
+                        ProviderDetailView(
+                            id: id,
+                            presentation: usage.presentation(for: id),
+                            showUsedPercent: preferences.showUsedPercent,
+                            absoluteResets: preferences.absoluteResetTimes,
+                            copiedCommand: copiedCommand,
+                            onCopy: copy(_:),
+                            onRefresh: { Task { await usage.refresh() } },
+                            samples: { usage.recentSamples(for: id, metricID: $0) },
+                            projection: { usage.burnProjection(for: id, metricID: $0) }
+                        )
                     }
                 }
+                .padding(.vertical, GlassChrome.scrollPadding)
                 .padding(.horizontal, GlassChrome.inset)
-                .padding(.bottom, GlassChrome.scrollBottomPad)
             }
+            .scrollBounceBehavior(.basedOnSize)
+            .id(uiState.selectedTab)
             .id(uiState.scrollResetToken)
-            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
-            .layoutPriority(-1)
-            .clipped()
-            .accessibilityElement(children: .contain)
             .accessibilityLabel(usage.isRefreshing ? "Refreshing usage" : "Usage")
 
-            footer
+            HStack {
+                footerButton("Settings", "gearshape", "⌘,", .leading, onOpenSettings)
+                    .keyboardShortcut(",", modifiers: .command)
+                Spacer()
+                footerButton("Quit", "power", "⌘Q", .trailing, onQuit)
+                    .keyboardShortcut("q", modifiers: .command)
+            }
+            .frame(height: GlassChrome.footerHeight)
+            .overlay(alignment: .top) { Divider() }
+            .padding(.horizontal, GlassChrome.inset)
         }
-        .frame(width: panelWidth, height: panelHeight, alignment: .top)
+        .frame(width: GlassChrome.panelWidth, height: panelHeight)
+        .environment(uiState)
         .cuprimGlassPanel()
-        .onChange(of: tabProviders.map(\.rawValue).joined(separator: ",")) { _, _ in
-            if case let .provider(id) = uiState.selectedTab,
-               !preferences.isEnabled(id)
-            {
+        .onChange(of: panelHeight) { _, height in onHeightChange(height) }
+        .onChange(of: preferences.orderedProviders.filter { preferences.isEnabled($0) }) { _, enabled in
+            if case let .provider(id) = uiState.selectedTab, !enabled.contains(id) {
                 uiState.selectedTab = .overview
             }
         }
-        .animation(
-            reduceMotion ? nil : .spring(response: 0.28, dampingFraction: 0.86),
-            value: uiState.selectedTab
-        )
+        .animation(reduceMotion ? nil : .easeOut(duration: 0.15), value: uiState.selectedTab)
+        .animation(reduceMotion ? nil : .easeOut(duration: 0.15), value: preferences.showUsedPercent)
     }
 
     private var header: some View {
-        HStack(alignment: .center, spacing: 7) {
-            CupBrandMark(size: 16, foreground: .secondary)
-
-            VStack(alignment: .leading, spacing: 0) {
+        HStack(spacing: 7) {
+            switch uiState.selectedTab {
+            case .overview:
                 Text("Cuprim")
-                    .font(Typo.panelTitle)
-                    .tracking(-0.15)
-                    .foregroundStyle(.primary)
-
-                Text(updatedSubtitle)
-                    .font(Typo.caption)
-                    .foregroundStyle(.tertiary)
+            case let .provider(id):
+                Button {
+                    uiState.selectedTab = .overview
+                } label: {
+                    Image(systemName: "chevron.backward")
+                        .font(.system(size: 12, weight: .semibold))
+                        .frame(width: 28, height: 28)
+                        .background(.quaternary, in: Circle())
+                        .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+                .modifier(DashboardFocus { uiState.selectedTab = .overview })
+                .accessibilityLabel("Back to overview")
+                ProviderIconView(id: id, size: 23, foreground: id == .claude ? .orange : .primary)
+                Text(id.displayName)
             }
-
-            Spacer(minLength: 4)
-
+            Spacer(minLength: 0)
+            TimelineView(.periodic(from: .now, by: 5)) { context in
+                Text(QuotaFormatting.updatedLabel(for: usage.lastSuccessfulRefresh, relativeTo: context.date)
+                    ?? (usage.isRefreshing ? "Checking…" : "No update"))
+                    .font(.system(size: 11))
+                    .foregroundStyle(Color.primary.opacity(0.76))
+            }
             Button {
                 Task { await usage.refresh() }
             } label: {
                 Image(systemName: AppSymbols.refresh)
-                    .font(.system(size: 11, weight: .semibold))
-                    .foregroundStyle(.secondary)
+                    .font(.system(size: 12, weight: .semibold))
                     .symbolEffect(.rotate, isActive: usage.isRefreshing && !reduceMotion)
-                    .frame(width: 24, height: 24)
+                    .frame(width: 28, height: 28)
+                    .background(.quaternary, in: Circle())
+                    .contentShape(Rectangle())
             }
-            .buttonStyle(.glass)
-            .buttonBorderShape(.circle)
+            .buttonStyle(.plain)
+            .modifier(DashboardFocus { Task { await usage.refresh() } })
             .disabled(usage.isRefreshing)
-            .help(refreshHelp)
+            .help("Refresh (⌘R)")
             .keyboardShortcut("r", modifiers: .command)
             .accessibilityLabel(usage.isRefreshing ? "Refreshing" : "Refresh")
         }
+        .font(.system(size: 14, weight: .semibold))
     }
 
-    private var updatedSubtitle: String {
-        if let updated = QuotaFormatting.updatedLabel(for: usage.lastSuccessfulRefresh) {
-            return "Updated " + updated
+    private func footerButton(_ title: String, _ icon: String, _ shortcut: String, _ alignment: Alignment, _ action: @escaping () -> Void) -> some View {
+        Button(action: action) {
+            HStack(spacing: 5) {
+                Image(systemName: icon)
+                Text(title)
+                Text(shortcut).font(.system(size: 11)).foregroundStyle(Color.primary.opacity(0.76))
+            }
+            .font(.system(size: 12, weight: .medium))
+            .frame(minWidth: 86, minHeight: 34, alignment: alignment)
+            .contentShape(Rectangle())
         }
-        return "Your usage at a glance"
-    }
-
-    private var refreshHelp: String {
-        if usage.isRefreshing {
-            return "Refresh"
-        }
-        if let updated = QuotaFormatting.updatedLabel(for: usage.lastSuccessfulRefresh) {
-            return "Refresh (\(updated))"
-        }
-        return "Refresh"
+        .buttonStyle(.plain)
+        .modifier(DashboardFocus(action: action))
+        .accessibilityLabel(title)
     }
 
     private var offlineBanner: some View {
         Text("You’re offline. Showing last saved usage.")
             .font(Typo.footnote)
-            .foregroundStyle(.secondary)
+            .foregroundStyle(Color.primary.opacity(0.76))
             .padding(.horizontal, 10)
             .padding(.vertical, 7)
             .frame(maxWidth: .infinity, alignment: .leading)
@@ -172,7 +175,7 @@ struct DashboardView: View {
         VStack(alignment: .leading, spacing: 6) {
             Text("Usage appears from apps already signed in on this Mac.")
                 .font(Typo.metricLabel)
-                .foregroundStyle(.secondary)
+                .foregroundStyle(Color.primary.opacity(0.76))
                 .fixedSize(horizontal: false, vertical: true)
             Button("Continue") {
                 preferences.completeFirstLaunch()
@@ -185,58 +188,14 @@ struct DashboardView: View {
         .frame(maxWidth: .infinity, alignment: .leading)
     }
 
-    private var footer: some View {
-        VStack(spacing: 0) {
-            Rectangle()
-                .fill(Surface.separator)
-                .frame(height: 0.5)
-
-            VStack(spacing: 1) {
-                NativeMenuRowButton(title: "Settings…", shortcut: "⌘,", action: onOpenSettings)
-                    .keyboardShortcut(",", modifiers: .command)
-
-                NativeMenuRowButton(title: "Quit Cuprim", shortcut: "⌘Q", action: onQuit)
-                    .keyboardShortcut("q", modifiers: .command)
-            }
-            .padding(.horizontal, 5)
-            .padding(.top, 2)
-            .padding(.bottom, 4)
-        }
-        .background { FooterScrim() }
-        .fixedSize(horizontal: false, vertical: true)
-    }
-
     private var emptyState: some View {
-        VStack(alignment: .leading, spacing: 8) {
-            Text(uiState.selectedTab == .overview ? "Nothing to show yet" : "No data")
-                .font(.subheadline.weight(.semibold))
-                .foregroundStyle(.primary)
-            Text(
-                uiState.selectedTab == .overview
-                    ? "Sign in to Claude, Codex, Cursor, or Grok on this Mac."
-                    : emptyProviderHint
-            )
-            .font(Typo.metricLabel)
-            .foregroundStyle(.secondary)
-            .fixedSize(horizontal: false, vertical: true)
-
-            if uiState.selectedTab == .overview {
-                Button("Open Settings…", action: onOpenSettings)
-                    .buttonStyle(.bordered)
-                    .controlSize(.small)
-                    .padding(.top, 4)
-                    .keyboardShortcut(",", modifiers: .command)
-            }
+        ContentUnavailableView {
+            Text("Nothing to show yet")
+        } description: {
+            Text("Enable a provider in Settings or sign in on this Mac.")
+        } actions: {
+            Button("Open Settings…", action: onOpenSettings)
         }
-        .padding(.vertical, 16)
-        .frame(maxWidth: .infinity, alignment: .leading)
-    }
-
-    private var emptyProviderHint: String {
-        guard case let .provider(id) = uiState.selectedTab else {
-            return "This provider has no usage to show."
-        }
-        return ProviderLoginAction.hint(for: id)
     }
 
     private func copy(_ command: String) {
@@ -252,49 +211,41 @@ struct DashboardView: View {
     }
 }
 
-private struct FooterScrim: View {
-    @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
+/// The SwiftUI segmented picker hugs its labels on macOS. AppKit can distribute
+/// both segments equally across the full width proposed by the dashboard.
+private struct QuotaModePicker: NSViewRepresentable {
+    @Binding var showUsed: Bool
 
-    var body: some View {
-        if reduceTransparency {
-            Rectangle().fill(Color(nsColor: .windowBackgroundColor))
-        } else {
-            Rectangle().fill(.thinMaterial)
-        }
+    func makeCoordinator() -> Coordinator { Coordinator($showUsed) }
+
+    func makeNSView(context: Context) -> NSSegmentedControl {
+        let control = NSSegmentedControl(
+            labels: ["Used", "Remaining"], trackingMode: .selectOne,
+            target: context.coordinator, action: #selector(Coordinator.selectMode(_:))
+        )
+        control.segmentDistribution = .fillEqually
+        control.segmentStyle = .automatic
+        control.setAccessibilityLabel("Show quota")
+        return control
     }
-}
 
-private struct NativeMenuRowButton: View {
-    let title: String
-    let shortcut: String
-    let action: () -> Void
+    func sizeThatFits(_ proposal: ProposedViewSize, nsView: NSSegmentedControl, context: Context) -> CGSize? {
+        CGSize(width: proposal.width ?? nsView.intrinsicContentSize.width, height: GlassChrome.segmentHeight)
+    }
 
-    @State private var isHovered = false
+    func updateNSView(_ control: NSSegmentedControl, context: Context) {
+        context.coordinator.showUsed = $showUsed
+        control.selectedSegment = showUsed ? 0 : 1
+    }
 
-    var body: some View {
-        Button(action: action) {
-            HStack {
-                Text(title)
-                    .font(.subheadline.weight(.medium))
-                Spacer(minLength: 12)
-                Text(shortcut)
-                    .font(Typo.footnote)
-                    .monospacedDigit()
-                    .opacity(isHovered ? 0.95 : 0.62)
-            }
-            .foregroundStyle(isHovered ? Color(nsColor: .selectedMenuItemTextColor) : Color.primary)
-            .padding(.horizontal, 10)
-            .padding(.vertical, 3)
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .background {
-                RoundedRectangle(cornerRadius: Radius.small, style: .continuous)
-                    .fill(isHovered ? Color.accentColor : Color.clear)
-            }
-            .contentShape(RoundedRectangle(cornerRadius: Radius.small, style: .continuous))
-        }
-        .buttonStyle(.plain)
-        .onHover { hovering in
-            isHovered = hovering
+    @MainActor
+    final class Coordinator: NSObject {
+        var showUsed: Binding<Bool>
+
+        init(_ showUsed: Binding<Bool>) { self.showUsed = showUsed }
+
+        @objc func selectMode(_ sender: NSSegmentedControl) {
+            showUsed.wrappedValue = sender.selectedSegment == 0
         }
     }
 }

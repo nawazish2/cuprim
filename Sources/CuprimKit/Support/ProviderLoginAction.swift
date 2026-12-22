@@ -20,6 +20,8 @@ enum ProviderLoginAction {
 
     static func primary(for id: ProviderID) -> ProviderLoginAction {
         switch id {
+        case .antigravity:
+            return .copyCommand("agy login")
         case .claude:
             return .copyCommand("claude")
         case .codex:
@@ -33,6 +35,7 @@ enum ProviderLoginAction {
 
     static func hint(for id: ProviderID) -> String {
         switch id {
+        case .antigravity: return "Install the Antigravity CLI and run agy login."
         case .claude: return "Sign in to Claude Desktop or run claude in Terminal."
         case .codex: return "Sign in with the Codex CLI."
         case .cursor: return "Open Cursor and sign in."

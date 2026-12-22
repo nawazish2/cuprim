@@ -47,6 +47,10 @@ struct SMAppServiceLaunchAtLogin: LaunchAtLoginControlling {
 @MainActor
 @Observable
 final class PreferencesStore {
+    var antigravityEnabled: Bool {
+        didSet { defaults.set(antigravityEnabled, forKey: Keys.antigravity) }
+    }
+
     var claudeEnabled: Bool {
         didSet { defaults.set(claudeEnabled, forKey: Keys.claude) }
     }
@@ -115,10 +119,11 @@ final class PreferencesStore {
     ) {
         self.defaults = defaults
         self.launchAtLoginController = launchAtLogin
+        antigravityEnabled = defaults.object(forKey: Keys.antigravity) as? Bool ?? true
         claudeEnabled = defaults.object(forKey: Keys.claude) as? Bool ?? true
         codexEnabled = defaults.object(forKey: Keys.codex) as? Bool ?? true
-        cursorEnabled = defaults.object(forKey: Keys.cursor) as? Bool ?? true
-        grokEnabled = defaults.object(forKey: Keys.grok) as? Bool ?? true
+        cursorEnabled = defaults.object(forKey: Keys.cursor) as? Bool ?? false
+        grokEnabled = defaults.object(forKey: Keys.grok) as? Bool ?? false
 
         if defaults.object(forKey: Keys.refreshMigratedTo2) == nil {
             refreshMinutes = 2
@@ -148,9 +153,6 @@ final class PreferencesStore {
 
         launchAtLoginState = launchAtLogin.state
         launchAtLoginError = nil
-
-        // Antigravity was removed as a provider; drop its orphaned toggle.
-        defaults.removeObject(forKey: "provider.antigravity.enabled")
     }
 
     func completeFirstLaunch() {
@@ -170,6 +172,7 @@ final class PreferencesStore {
 
     func isEnabled(_ id: ProviderID) -> Bool {
         switch id {
+        case .antigravity: antigravityEnabled
         case .claude: claudeEnabled
         case .codex: codexEnabled
         case .cursor: cursorEnabled
@@ -179,6 +182,7 @@ final class PreferencesStore {
 
     func setEnabled(_ id: ProviderID, _ enabled: Bool) {
         switch id {
+        case .antigravity: antigravityEnabled = enabled
         case .claude: claudeEnabled = enabled
         case .codex: codexEnabled = enabled
         case .cursor: cursorEnabled = enabled
@@ -201,19 +205,20 @@ final class PreferencesStore {
         return result
     }
 
-    func moveProviders(from source: IndexSet, to destination: Int) {
-        var order = orderedProviders
-        order.move(fromOffsets: source, toOffset: destination)
-        providerOrder = order
+    func settingsProviders(showAll: Bool) -> [ProviderID] {
+        orderedProviders.filter { id in
+            showAll || isEnabled(id) || (id != .cursor && id != .grok)
+        }
     }
 
-    func moveProvider(_ id: ProviderID, direction: Int) {
-        var order = orderedProviders
-        guard let index = order.firstIndex(of: id) else { return }
-        let newIndex = index + direction
-        guard order.indices.contains(newIndex) else { return }
-        order.swapAt(index, newIndex)
-        providerOrder = order
+    /// List indices refer to visible rows. Leave collapsed providers in their saved slots.
+    func moveSettingsProviders(from source: IndexSet, to destination: Int, in visible: [ProviderID]) {
+        var reordered = visible
+        reordered.move(fromOffsets: source, toOffset: destination)
+        var iterator = reordered.makeIterator()
+        providerOrder = orderedProviders.map { id in
+            visible.contains(id) ? (iterator.next() ?? id) : id
+        }
     }
 
     var launchAtLogin: Bool {
@@ -240,6 +245,7 @@ final class PreferencesStore {
     }
 
     private enum Keys {
+        static let antigravity = "provider.antigravity.enabled"
         static let claude = "provider.claude.enabled"
         static let codex = "provider.codex.enabled"
         static let cursor = "provider.cursor.enabled"

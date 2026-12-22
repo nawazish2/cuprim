@@ -21,6 +21,12 @@ struct ProviderIconView: View {
                 Image(systemName: symbol)
                     .font(.system(size: size * 0.85, weight: .semibold))
                     .foregroundStyle(foreground)
+            } else if id == .antigravity, let icon = Self.antigravityIcon {
+                Image(nsImage: icon)
+                    .resizable()
+                    .interpolation(.high)
+                    .scaledToFit()
+                    .saturation(0)
             } else if let image = Self.templateImage(for: id) {
                 Image(nsImage: image)
                     .resizable()
@@ -38,6 +44,12 @@ struct ProviderIconView: View {
         .frame(width: size, height: size)
         .accessibilityHidden(true)
     }
+
+    private static let antigravityIcon: NSImage? = {
+        let path = "/Applications/Antigravity.app"
+        guard FileManager.default.fileExists(atPath: path) else { return nil }
+        return NSWorkspace.shared.icon(forFile: path)
+    }()
 
     static func templateImage(for id: ProviderID) -> NSImage? {
         let name = id.rawValue
@@ -75,7 +87,7 @@ struct PlanBadgeView: View {
     var body: some View {
         Text(title)
             .font(Typo.footnote)
-            .foregroundStyle(.tertiary)
+            .foregroundStyle(Color.primary.opacity(0.8))
             .lineLimit(1)
             .padding(.horizontal, 6)
             .padding(.vertical, 1.5)

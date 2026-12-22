@@ -53,7 +53,7 @@ final class SnapshotCacheTests: XCTestCase {
             return
         }
         var json = String(existing.dropLast())
-        json += #","antigravity",{"id":"antigravity","planName":"Pro","metrics":[],"status":{"ok":{}},"fetchedAt":50}]"#
+        json += #","unknown-provider",{"id":"unknown-provider","planName":"Pro","metrics":[],"status":{"ok":{}},"fetchedAt":50}]"#
         try Data(json.utf8).write(to: cache.fileURL)
 
         let loaded = cache.load()

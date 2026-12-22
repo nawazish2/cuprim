@@ -31,6 +31,19 @@ final class AppContainer {
         // Settings/About window is open.
         NSApp.setActivationPolicy(.accessory)
 
+        #if DEBUG
+        // Launch-only overrides for native UI verification. Never change system defaults.
+        let environment = ProcessInfo.processInfo.environment
+        switch environment["CUPRIM_APPEARANCE"] {
+        case "light": NSApp.appearance = NSAppearance(named: .aqua)
+        case "dark": NSApp.appearance = NSAppearance(named: .darkAqua)
+        default: break
+        }
+        let openDashboard = environment["CUPRIM_OPEN_DASHBOARD"] == "1"
+        #else
+        let openDashboard = false
+        #endif
+
         let panel = PanelController(
             usage: usage,
             preferences: preferences,
@@ -64,7 +77,7 @@ final class AppContainer {
 
         usage.start()
 
-        if preferences.showsFirstLaunchSetup {
+        if preferences.showsFirstLaunchSetup || openDashboard {
             DispatchQueue.main.asyncAfter(deadline: .now() + 0.35) { [weak self] in
                 self?.statusItem?.showDashboardFromNotification()
             }

@@ -1,10 +1,9 @@
 import CuprimCore
 import SwiftUI
 
-struct ProviderCardView: View {
+struct ProviderDetailView: View {
     let id: ProviderID
     let presentation: ProviderPresentation
-    var snapshot: ProviderSnapshot?
     var showUsedPercent: Bool = true
     var absoluteResets: Bool = false
     var copiedCommand: String?
@@ -15,59 +14,13 @@ struct ProviderCardView: View {
     /// Burn-rate forecast for a metric id.
     var projection: (String) -> BurnProjection = { _ in .unknown(.tooFewSamples) }
 
-    @Environment(\.self) private var environment
-
-    private var displaySnapshot: ProviderSnapshot? {
-        presentation.snapshot ?? snapshot
-    }
-
-    private var resetPresentation: ResetPresentation {
-        displaySnapshot?.resetPresentation() ?? ResetPresentation(shared: nil, perMetric: false)
-    }
-
-    private var sharedResetDate: Date? {
-        resetPresentation.shared
-    }
-
-    private var showsPerMetricReset: Bool {
-        resetPresentation.perMetric
-    }
-
     var body: some View {
-        VStack(alignment: .leading, spacing: 7) {
-            header
+        VStack(alignment: .leading, spacing: 4) {
             content
         }
-        .padding(GlassChrome.cardPad)
+        .padding(.vertical, 2)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .cuprimGroupedCard()
         .fixedSize(horizontal: false, vertical: true)
-        .accessibilityElement(children: .contain)
-        .accessibilityLabel(id.displayName)
-    }
-
-    private var header: some View {
-        HStack(spacing: 8) {
-            ProviderIconWell(id: id, size: GlassChrome.providerIconSize)
-
-            Text(id.displayName)
-                .font(Typo.providerName)
-                .foregroundStyle(.primary)
-
-            if let plan = displaySnapshot?.planName, !plan.isEmpty, showsMeters {
-                PlanBadgeView(title: plan)
-            }
-
-            Spacer(minLength: 4)
-        }
-    }
-
-    private var showsMeters: Bool {
-        switch presentation {
-        case .ready, .stale: return true
-        case let .failed(_, lastGood): return lastGood != nil
-        default: return false
-        }
     }
 
     @ViewBuilder
@@ -76,7 +29,7 @@ struct ProviderCardView: View {
         case .loading:
             Text("Checking…")
                 .font(Typo.metricLabel)
-                .foregroundStyle(.secondary)
+                .foregroundStyle(Color.primary.opacity(0.76))
         case let .ready(snapshot):
             meters(snapshot, staleCaption: nil)
         case let .stale(snapshot, failure):
@@ -94,59 +47,49 @@ struct ProviderCardView: View {
 
     @ViewBuilder
     private func meters(_ snapshot: ProviderSnapshot, staleCaption: String?) -> some View {
-        if snapshot.isExhausted {
-            // Distinct glyph (triangle) from the per-metric dot badge below,
-            // so "whole provider capped" reads differently from "this one
-            // row is high" at a glance.
-            HStack(spacing: 4) {
-                Image(systemName: "exclamationmark.triangle.fill")
-                    .font(Typo.caption)
-                Text("Limit reached")
-                    .font(Typo.footnote)
-            }
-            .foregroundStyle(QuotaFormatting.meterColor(usedFraction: 1.0, in: environment))
+        if let staleCaption {
+            Text(staleCaption).font(Typo.footnote).foregroundStyle(Color.primary.opacity(0.76))
         }
-
-        if snapshot.metrics.isEmpty {
-            Text("Limit details aren’t available right now.")
-                .font(Typo.metricLabel)
-                .foregroundStyle(.tertiary)
-        } else {
-            VStack(alignment: .leading, spacing: 6) {
-                ForEach(snapshot.metrics) { metric in
-                    MetricRowView(
-                        metric: metric,
-                        showUsedPercent: showUsedPercent,
-                        absoluteResets: absoluteResets,
-                        showReset: showsPerMetricReset,
-                        samples: samples(metric.id)
-                    )
-                }
+        if snapshot.isExhausted {
+            Label("Limit reached", systemImage: "exclamationmark.triangle.fill")
+                .font(Typo.footnote)
+                .foregroundStyle(.orange)
+        }
+        if let primary = snapshot.primaryMetric {
+            PrimaryMetricView(
+                reading: DashboardReading(metric: primary, showUsed: showUsedPercent),
+                absolute: absoluteResets
+            )
+            ForEach(snapshot.metrics.filter { $0.id != primary.id }) { metric in
+                MetricRowView(
+                    reading: DashboardReading(metric: metric, showUsed: showUsedPercent),
+                    absolute: absoluteResets
+                )
             }
-
-            // At most one projection line per card — the worst metric's. The
-            // formatter returns nil whenever there is nothing honest to say,
-            // so an uncertain forecast renders nothing rather than a hedge.
             if let caption = projectionCaption(snapshot) {
                 Label(caption, systemImage: "chart.line.uptrend.xyaxis")
                     .font(Typo.footnote)
-                    .foregroundStyle(.tertiary)
-                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .foregroundStyle(Color.primary.opacity(0.76))
             }
-
-            if let date = sharedResetDate {
-                Label(QuotaFormatting.resetLabel(for: date, absolute: absoluteResets), systemImage: "arrow.counterclockwise")
-                    .font(Typo.footnote)
-                    .foregroundStyle(.tertiary)
-                    .frame(maxWidth: .infinity, alignment: .trailing)
+            if let plan = snapshot.planName, !plan.isEmpty {
+                PlanBadgeView(title: plan)
             }
-
-            if let staleCaption {
-                Text(staleCaption)
-                    .font(Typo.footnote)
-                    .foregroundStyle(.tertiary)
-                    .frame(maxWidth: .infinity, alignment: .leading)
+            if snapshot.metrics.contains(where: { samples($0.id).count > 1 }) {
+                Divider().padding(.top, 4)
             }
+            ForEach(snapshot.metrics) { metric in
+                let history = samples(metric.id)
+                if history.count > 1, history.contains(where: { $0 != nil }) {
+                    HStack {
+                        Text("\(metric.displayLabel) used").font(Typo.footnote).foregroundStyle(Color.primary.opacity(0.76))
+                        SparklineView(values: history, tint: DashboardReading(metric: metric, showUsed: true).tint)
+                    }
+                }
+            }
+        } else {
+            Text("Limit details aren’t available right now.")
+                .font(Typo.metricLabel)
+                .foregroundStyle(Color.primary.opacity(0.76))
         }
     }
 
@@ -167,7 +110,7 @@ struct ProviderCardView: View {
         VStack(alignment: .leading, spacing: 8) {
             Text(kind == .sessionExpired ? "Session expired. Sign in again." : ProviderLoginAction.hint(for: id))
                 .font(Typo.metricLabel)
-                .foregroundStyle(.secondary)
+                .foregroundStyle(Color.primary.opacity(0.76))
                 .fixedSize(horizontal: false, vertical: true)
             actionButtons(kind: kind)
         }
@@ -177,7 +120,7 @@ struct ProviderCardView: View {
         VStack(alignment: .leading, spacing: 8) {
             Text(kind.userMessage)
                 .font(Typo.metricLabel)
-                .foregroundStyle(.secondary)
+                .foregroundStyle(Color.primary.opacity(0.76))
             actionButtons(kind: kind)
         }
     }

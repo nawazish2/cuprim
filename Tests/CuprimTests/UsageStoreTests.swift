@@ -82,6 +82,17 @@ final class UsageStoreTests: XCTestCase {
         return preferences
     }
 
+    func testSettingsReorderPreservesCollapsedProviders() {
+        let preferences = makePreferences()
+        preferences.providerOrder = [.antigravity, .cursor, .codex, .grok, .claude]
+        let visible = preferences.settingsProviders(showAll: false)
+        XCTAssertEqual(visible, [.antigravity, .codex, .claude])
+        preferences.moveSettingsProviders(from: IndexSet(integer: 2), to: 0, in: visible)
+        XCTAssertEqual(preferences.settingsProviders(showAll: true), [.claude, .cursor, .antigravity, .grok, .codex])
+        preferences.setEnabled(.cursor, true)
+        XCTAssertEqual(preferences.settingsProviders(showAll: false), [.claude, .cursor, .antigravity, .codex])
+    }
+
     private func okSnapshot(_ id: ProviderID, used: Double) -> ProviderSnapshot {
         ProviderSnapshot(
             id: id,

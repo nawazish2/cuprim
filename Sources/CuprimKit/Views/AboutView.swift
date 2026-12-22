@@ -3,14 +3,15 @@ import SwiftUI
 
 /// Open-source About panel: icon, name, version, credit, GitHub.
 struct AboutView: View {
+    var inSettings = false
     @Environment(\.colorScheme) private var colorScheme
 
     var body: some View {
         VStack(spacing: 0) {
-            Spacer(minLength: 36)
+            Spacer(minLength: inSettings ? 12 : 36)
 
             appIcon
-                .frame(width: 96, height: 96)
+                .frame(width: inSettings ? 76 : 96, height: inSettings ? 76 : 96)
                 // A drop shadow stays dark in both appearances — `Color.primary`
                 // would invert to white and read as a glow in dark mode. Only the
                 // opacity changes, since dark backdrops need a deeper shadow.
@@ -19,38 +20,44 @@ struct AboutView: View {
 
             Text("Cuprim")
                 .font(Typo.windowTitle)
-                .padding(.top, 20)
+                .padding(.top, inSettings ? 12 : 20)
 
             Text(OpenSourceInfo.versionString)
                 .font(Typo.bodyText)
-                .foregroundStyle(.secondary)
+                .foregroundStyle(Color.primary.opacity(0.76))
                 .padding(.top, 6)
 
             Text("Private · No telemetry · MIT")
                 .font(Typo.bodySecondary)
-                .foregroundStyle(.secondary)
+                .foregroundStyle(Color.primary.opacity(0.76))
                 .padding(.top, 10)
 
             VStack(spacing: 8) {
                 HStack(spacing: 4) {
                     Text("Created by")
-                        .foregroundStyle(.secondary)
+                        .foregroundStyle(Color.primary.opacity(0.76))
                     Link(OpenSourceInfo.authorName, destination: OpenSourceInfo.authorURL)
                 }
 
                 HStack(spacing: 4) {
                     Text("Open source on")
-                        .foregroundStyle(.secondary)
+                        .foregroundStyle(Color.primary.opacity(0.76))
                     Link("GitHub", destination: OpenSourceInfo.repositoryURL)
                 }
             }
             .font(Typo.bodyText)
-            .padding(.top, 22)
+            .padding(.top, inSettings ? 14 : 22)
 
-            Spacer(minLength: 36)
+            if inSettings {
+                Button("Check for Updates…") { OpenSourceInfo.checkForUpdates() }
+                    .buttonStyle(.glass)
+                    .padding(.top, 18)
+            }
+
+            Spacer(minLength: inSettings ? 12 : 36)
         }
-        .frame(width: 320, height: 360)
-        .background(Color(nsColor: .windowBackgroundColor))
+        .frame(width: inSettings ? nil : 320, height: inSettings ? nil : 360)
+        .background(inSettings ? Color.clear : Color(nsColor: .windowBackgroundColor))
     }
 
     @ViewBuilder

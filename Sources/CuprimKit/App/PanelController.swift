@@ -27,9 +27,9 @@ final class PanelController: NSObject, NSWindowDelegate {
     private var globalMonitor: Any?
     private weak var statusButton: NSStatusBarButton?
 
-    private let contentSize = NSSize(
-        width: GlassChrome.panelWidth + GlassChrome.outerPad * 2,
-        height: GlassChrome.panelHeight + GlassChrome.outerPad * 2
+    private var contentSize = NSSize(
+        width: GlassChrome.panelWidth,
+        height: GlassChrome.panelHeight(rows: 4, expanded: false)
     )
 
     init(
@@ -64,7 +64,8 @@ final class PanelController: NSObject, NSWindowDelegate {
 
     func show(relativeTo statusButton: NSStatusBarButton) {
         self.statusButton = statusButton
-        let panel = ensurePanel()
+        uiState.selectedTab = .overview
+        uiState.showsKeyboardFocus = false
         uiState.scrollResetToken += 1
 
         let root = DashboardView(
@@ -76,8 +77,11 @@ final class PanelController: NSObject, NSWindowDelegate {
                 self?.hide()
                 self?.onOpenSettings()
             },
-            onQuit: onQuit
+            onQuit: onQuit,
+            onHeightChange: { [weak self] height in self?.resize(to: height) }
         )
+        contentSize.height = root.panelHeight
+        let panel = ensurePanel()
 
         if let hosting {
             hosting.rootView = root
@@ -101,6 +105,15 @@ final class PanelController: NSObject, NSWindowDelegate {
         position(panel, relativeTo: statusButton)
         animateIn(panel)
         installDismissMonitor()
+    }
+
+    private func resize(to height: CGFloat) {
+        guard isVisible, let panel, let statusButton, height != contentSize.height else { return }
+        contentSize.height = height
+        panel.setContentSize(contentSize)
+        position(panel, relativeTo: statusButton)
+        resetPresentation(panel)
+        panel.invalidateShadow()
     }
 
     func hide() {
@@ -227,6 +240,7 @@ final class PanelController: NSObject, NSWindowDelegate {
             backing: .buffered,
             defer: false
         )
+        panel.title = "Cuprim dashboard"
         panel.isOpaque = false
         panel.backgroundColor = .clear
         panel.hasShadow = true
@@ -235,7 +249,7 @@ final class PanelController: NSObject, NSWindowDelegate {
         panel.isFloatingPanel = true
         panel.hidesOnDeactivate = false
         panel.becomesKeyOnlyIfNeeded = false
-        // Needed for SwiftUI .onHover (blue menu highlight).
+        // Keep pointer feedback available in the nonactivating panel.
         panel.acceptsMouseMovedEvents = true
         panel.titleVisibility = .hidden
         panel.titlebarAppearsTransparent = true
@@ -253,17 +267,45 @@ final class PanelController: NSObject, NSWindowDelegate {
         removeDismissMonitor()
         localMonitor = NSEvent.addLocalMonitorForEvents(matching: [.leftMouseDown, .rightMouseDown, .keyDown]) { [weak self] event in
             guard let self, let panel = self.panel, panel.isVisible else { return event }
+            if event.type == .keyDown, event.window != panel { return event }
+            if event.type == .keyDown, event.keyCode == 48,
+               event.modifierFlags.intersection([.command, .option, .control]).isEmpty {
+                self.uiState.showsKeyboardFocus = true
+                if event.modifierFlags.contains(.shift) {
+                    panel.selectPreviousKeyView(nil)
+                } else {
+                    panel.selectNextKeyView(nil)
+                }
+                return nil
+            }
             if event.type == .keyDown, event.keyCode == 53 { // Escape
-                self.hide()
+                if self.uiState.selectedTab == .overview {
+                    self.hide()
+                } else {
+                    self.uiState.selectedTab = .overview
+                }
+                return nil
+            }
+            if event.type == .keyDown,
+               event.modifierFlags.intersection([.command, .control, .option, .shift]).isEmpty,
+               let key = event.charactersIgnoringModifiers,
+               let tab = ProviderTab.shortcut(key, enabled: self.preferences.isEnabled)
+            {
+                self.uiState.selectedTab = tab
                 return nil
             }
             if event.type == .leftMouseDown || event.type == .rightMouseDown {
+                self.uiState.showsKeyboardFocus = false
                 if event.window != panel, !self.clickIsOnStatusItem(event) {
                     self.hide()
                 }
             }
             return event
         }
+        #if DEBUG
+        // Keep a review panel available while the inspector is in another app.
+        if ProcessInfo.processInfo.environment["CUPRIM_OPEN_DASHBOARD"] == "1" { return }
+        #endif
         globalMonitor = NSEvent.addGlobalMonitorForEvents(matching: [.leftMouseDown, .rightMouseDown]) { [weak self] event in
             guard let self else { return }
             if self.clickIsOnStatusItem(event) {

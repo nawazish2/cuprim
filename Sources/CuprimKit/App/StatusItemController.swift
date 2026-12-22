@@ -51,6 +51,7 @@ final class StatusItemController: NSObject {
         button.imagePosition = .imageOnly
         button.isEnabled = true
         button.appearsDisabled = false
+        button.setAccessibilityLabel("Cuprim dashboard")
         button.toolTip = "Cuprim"
         button.title = ""
         button.target = self
@@ -184,6 +185,7 @@ final class StatusItemController: NSObject {
             toolTip += " · Stale"
         }
         button.toolTip = toolTip
+        button.setAccessibilityValue(toolTip)
     }
 
     private var reduceMotion: Bool {

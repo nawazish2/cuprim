@@ -63,11 +63,14 @@ cp -R Sources/Cuprim/Resources/ProviderIcons/. "$RES/ProviderIcons/"
 mkdir -p "$RES/MenuBar"
 cp -R Sources/Cuprim/Resources/MenuBar/. "$RES/MenuBar/"
 
+# Compile native appearance variants for Finder and the Dock.
 if [[ -d "Sources/Cuprim/Resources/AppIcon/AppIcon.icon" ]]; then
-  rm -rf "$RES/AppIcon.icon"
-  cp -R "Sources/Cuprim/Resources/AppIcon/AppIcon.icon" "$RES/AppIcon.icon"
+  xcrun actool --compile "$RES" --platform macosx --minimum-deployment-target 26.0 \
+    --app-icon AppIcon --output-partial-info-plist "$BIN_DIR/CuprimIcon.plist" \
+    "$ROOT/Sources/Cuprim/Resources/AppIcon/AppIcon.icon"
+else
+  cp "Sources/Cuprim/Resources/AppIcon/AppIcon.icns" "$RES/AppIcon.icns"
 fi
-cp "Sources/Cuprim/Resources/AppIcon/AppIcon.icns" "$RES/AppIcon.icns"
 if [[ -f "Sources/Cuprim/Resources/AppIcon/AppIcon-1024.png" ]]; then
   cp "Sources/Cuprim/Resources/AppIcon/AppIcon-1024.png" "$RES/AppIcon-1024.png"
 fi
