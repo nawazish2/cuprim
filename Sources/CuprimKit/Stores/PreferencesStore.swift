@@ -122,8 +122,23 @@ final class PreferencesStore {
         antigravityEnabled = defaults.object(forKey: Keys.antigravity) as? Bool ?? true
         claudeEnabled = defaults.object(forKey: Keys.claude) as? Bool ?? true
         codexEnabled = defaults.object(forKey: Keys.codex) as? Bool ?? true
-        cursorEnabled = defaults.object(forKey: Keys.cursor) as? Bool ?? false
-        grokEnabled = defaults.object(forKey: Keys.grok) as? Bool ?? false
+
+        if defaults.object(forKey: Keys.providerDefaultsMigrated) == nil {
+            let isExistingInstall = Self.existingInstallKeys.contains {
+                defaults.object(forKey: $0) != nil
+            }
+            let legacyDefault = isExistingInstall
+            let cursor = defaults.object(forKey: Keys.cursor) as? Bool ?? legacyDefault
+            let grok = defaults.object(forKey: Keys.grok) as? Bool ?? legacyDefault
+            cursorEnabled = cursor
+            grokEnabled = grok
+            defaults.set(cursor, forKey: Keys.cursor)
+            defaults.set(grok, forKey: Keys.grok)
+            defaults.set(true, forKey: Keys.providerDefaultsMigrated)
+        } else {
+            cursorEnabled = defaults.object(forKey: Keys.cursor) as? Bool ?? false
+            grokEnabled = defaults.object(forKey: Keys.grok) as? Bool ?? false
+        }
 
         if defaults.object(forKey: Keys.refreshMigratedTo2) == nil {
             refreshMinutes = 2
@@ -244,12 +259,29 @@ final class PreferencesStore {
         refreshLaunchAtLoginState()
     }
 
+    private static let existingInstallKeys = [
+        Keys.refreshMigratedTo2,
+        Keys.refreshMinutes,
+        Keys.showUsedPercent,
+        Keys.absoluteResets,
+        Keys.hideLoggedOut,
+        Keys.lowQuotaAlerts,
+        Keys.horizonAlerts,
+        Keys.firstLaunch,
+        Keys.providerOrder,
+        Keys.claude,
+        Keys.codex,
+        Keys.cursor,
+        Keys.grok,
+    ]
+
     private enum Keys {
         static let antigravity = "provider.antigravity.enabled"
         static let claude = "provider.claude.enabled"
         static let codex = "provider.codex.enabled"
         static let cursor = "provider.cursor.enabled"
         static let grok = "provider.grok.enabled"
+        static let providerDefaultsMigrated = "provider.defaultsMigratedV2"
         static let refreshMinutes = "refresh.minutes"
         static let refreshMigratedTo2 = "refresh.migratedTo2min"
         static let showUsedPercent = "display.showUsedPercent"

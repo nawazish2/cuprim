@@ -93,6 +93,50 @@ final class UsageStoreTests: XCTestCase {
         XCTAssertEqual(preferences.settingsProviders(showAll: false), [.claude, .cursor, .antigravity, .codex])
     }
 
+    func testFreshInstallDisablesCursorAndGrokByDefault() {
+        let suite = "cuprim.tests.\(UUID().uuidString)"
+        addTeardownBlock { UserDefaults.standard.removePersistentDomain(forName: suite) }
+        let defaults = UserDefaults(suiteName: suite)!
+
+        let preferences = PreferencesStore(defaults: defaults, launchAtLogin: StubLaunchAtLogin())
+
+        XCTAssertTrue(preferences.antigravityEnabled)
+        XCTAssertTrue(preferences.claudeEnabled)
+        XCTAssertTrue(preferences.codexEnabled)
+        XCTAssertFalse(preferences.cursorEnabled)
+        XCTAssertFalse(preferences.grokEnabled)
+    }
+
+    func testExistingInstallMigrationPreservesCursorAndGrokDefaults() {
+        let suite = "cuprim.tests.\(UUID().uuidString)"
+        addTeardownBlock { UserDefaults.standard.removePersistentDomain(forName: suite) }
+        let defaults = UserDefaults(suiteName: suite)!
+        defaults.set(true, forKey: "refresh.migratedTo2min")
+
+        let preferences = PreferencesStore(defaults: defaults, launchAtLogin: StubLaunchAtLogin())
+
+        XCTAssertTrue(preferences.cursorEnabled)
+        XCTAssertTrue(preferences.grokEnabled)
+
+        // Subsequent launches preserve explicit user toggles.
+        preferences.setEnabled(.cursor, false)
+        let reloaded = PreferencesStore(defaults: defaults, launchAtLogin: StubLaunchAtLogin())
+        XCTAssertFalse(reloaded.cursorEnabled)
+        XCTAssertTrue(reloaded.grokEnabled)
+    }
+
+    func testExistingInstallMigrationRespectsExplicitDisabledProvider() {
+        let suite = "cuprim.tests.\(UUID().uuidString)"
+        addTeardownBlock { UserDefaults.standard.removePersistentDomain(forName: suite) }
+        let defaults = UserDefaults(suiteName: suite)!
+        defaults.set(false, forKey: "provider.cursor.enabled")
+
+        let preferences = PreferencesStore(defaults: defaults, launchAtLogin: StubLaunchAtLogin())
+
+        XCTAssertFalse(preferences.cursorEnabled)
+        XCTAssertTrue(preferences.grokEnabled)
+    }
+
     private func okSnapshot(_ id: ProviderID, used: Double) -> ProviderSnapshot {
         ProviderSnapshot(
             id: id,
